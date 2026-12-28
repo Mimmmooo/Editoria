@@ -120,16 +120,6 @@ In the desktop app, converting Word, PowerPoint or Excel uses the free LibreOffi
 
 No account and no uploads: your files never leave your device. The desktop app goes online only to check for updates, which you can turn off, and to download LibreOffice or a font when you ask. The website does all its work in your browser. More in [SECURITY.md](SECURITY.md).
 
-## Build from source
-
-You need [Node.js](https://nodejs.org) 22 and, for the desktop app, [Rust](https://rustup.rs) with the [Tauri prerequisites](https://tauri.app/start/prerequisites/) of your system.
-
-```bash
-npm install
-npm run tauri dev      # the desktop app, while working on it
-npm run tauri build    # the desktop installers
-npm run build:web      # the website, in dist/
-```
 
 ## Credits and license
 

@@ -82,8 +82,8 @@ jobs:
           bundle="src-tauri/target/${{ matrix.target }}/release/bundle"
           rm -rf "$bundle/update" && mkdir -p "$bundle/update"
           for suffix in "" .sig; do
-            mv "$bundle/macos/PDF Studio.app.tar.gz$suffix" \
-              "$bundle/update/PDF.Studio_${version}_${{ matrix.arch }}.app.tar.gz$suffix"
+            mv "$bundle/macos/Editoria.app.tar.gz$suffix" \
+              "$bundle/update/Editoria_${version}_${{ matrix.arch }}.app.tar.gz$suffix"
           done
       - name: Make the installer
         shell: bash
@@ -91,8 +91,8 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           bundle="src-tauri/target/${{ matrix.target }}/release/bundle"
           rm -rf "$bundle/pkg"
-          scripts/make-pkg.sh "$bundle/macos/PDF Studio.app" src-tauri/libreoffice \
-            "${{ matrix.arch }}" "$bundle/pkg/PDF.Studio_${version}_${{ matrix.arch }}.pkg"
+          scripts/make-pkg.sh "$bundle/macos/Editoria.app" src-tauri/libreoffice \
+            "${{ matrix.arch }}" "$bundle/pkg/Editoria_${version}_${{ matrix.arch }}.pkg"
       - name: Check the installer and its LibreOffice
         shell: bash
         run: >-
@@ -105,7 +105,7 @@ jobs:
         run: |
           node scripts/update-manifest.mjs notes "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release.md"
           bundle="src-tauri/target/${{ matrix.target }}/release/bundle"
-          scripts/github-release.sh "$GITHUB_REF_NAME" "PDF Studio $GITHUB_REF_NAME" \
+          scripts/github-release.sh "$GITHUB_REF_NAME" "Editoria $GITHUB_REF_NAME" \
             "$RUNNER_TEMP/release.md" "$bundle"/pkg/*.pkg "$bundle"/update/*
 
   # The Windows and Linux packages leave LibreOffice out; the app adds it when asked.
@@ -150,7 +150,7 @@ jobs:
         run: |
           node scripts/update-manifest.mjs notes "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release.md"
           bundle="src-tauri/target/release/bundle"
-          scripts/github-release.sh "$GITHUB_REF_NAME" "PDF Studio $GITHUB_REF_NAME" \
+          scripts/github-release.sh "$GITHUB_REF_NAME" "Editoria $GITHUB_REF_NAME" \
             "$RUNNER_TEMP/release.md" "$bundle"/deb/*.deb{,.sig} \
             "$bundle"/appimage/*.AppImage{,.sig}
 
@@ -193,7 +193,7 @@ jobs:
         run: |
           node scripts/update-manifest.mjs notes "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release.md"
           bundle="src-tauri/target/release/bundle"
-          scripts/github-release.sh "$GITHUB_REF_NAME" "PDF Studio $GITHUB_REF_NAME" \
+          scripts/github-release.sh "$GITHUB_REF_NAME" "Editoria $GITHUB_REF_NAME" \
             "$RUNNER_TEMP/release.md" "$bundle"/nsis/*-setup.exe{,.sig}
 
   # Runs once every build is uploaded: adds the unchanged apps of the other systems and the update
@@ -215,7 +215,7 @@ jobs:
           offer="$RUNNER_TEMP/offer"
           rm -rf "$offer"
           node scripts/update-manifest.mjs offer "${GITHUB_REF_NAME#v}" "$offer"
-          scripts/github-release.sh "$GITHUB_REF_NAME" "PDF Studio $GITHUB_REF_NAME" \
+          scripts/github-release.sh "$GITHUB_REF_NAME" "Editoria $GITHUB_REF_NAME" \
             "$offer/release.json" "$offer"/assets/*
           api="https://api.github.com/repos/$GITHUB_REPOSITORY/releases"
           auth=(-H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json")

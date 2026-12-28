@@ -1,6 +1,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Download } from "lucide-react";
 import { useEffect } from "react";
+import { openLink } from "../lib/links";
+import { isDesktop } from "../lib/platform";
 import { formatMegabytes } from "../lib/updates";
 import { selectConverterReady, useConverterStore } from "../store/converterStore";
 import { DownloadBar } from "./UpdateDialog";
@@ -56,11 +58,16 @@ export default function ConverterDialog() {
               </span>
               <div>
                 <Dialog.Title>{task} needs LibreOffice</Dialog.Title>
-                <p>PDF Studio uses it to keep fonts, pictures and layout when it converts.</p>
+                <p>Editoria uses it to keep fonts, pictures and layout when it converts.</p>
               </div>
             </div>
-            {downloadSize === null ? (
-              <p>Install LibreOffice on this computer, then open PDF Studio again.</p>
+            {!isDesktop() ? (
+              <p>
+                It is part of the Editoria desktop app, free for Windows, macOS and Linux. On this
+                website, conversions keep the words.
+              </p>
+            ) : downloadSize === null ? (
+              <p>Install LibreOffice on this computer, then open Editoria again.</p>
             ) : (
               <p>
                 It is free and works offline. The download is {formatMegabytes(downloadSize)} and
@@ -94,6 +101,15 @@ export default function ConverterDialog() {
               <button className="secondary-button" onClick={closeRequest}>
                 {installing ? "Continue in background" : "Not now"}
               </button>
+              {!isDesktop() && (
+                <button
+                  className="primary-button compact"
+                  autoFocus
+                  onClick={() => openLink("download")}
+                >
+                  Get the desktop app
+                </button>
+              )}
               {downloadSize !== null && !installing && (
                 <button className="primary-button compact" autoFocus onClick={() => void install()}>
                   {error ? "Try again" : "Install LibreOffice"}

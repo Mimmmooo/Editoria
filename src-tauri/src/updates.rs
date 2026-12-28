@@ -1,7 +1,7 @@
 //! App updates from the project's GitHub releases.
 //!
 //! Besides adding the document converter (`converter.rs`) and fonts (`added_fonts.rs`), this is the
-//! only part of PDF Studio that uses the network, and it sends nothing about the user or their
+//! only part of Editoria that uses the network, and it sends nothing about the user or their
 //! files: it downloads
 //! `latest-<system>.json` and, when asked to, the new version. Every package must
 //! carry a valid signature for the public key in `tauri.conf.json`, checked after the download
@@ -137,7 +137,7 @@ pub async fn download_update(
         return Ok(());
     }
 
-    log::info!("Downloading PDF Studio {}", update.version);
+    log::info!("Downloading Editoria {}", update.version);
     let mut received = 0u64;
     let mut reported = 0u64;
     let bytes = update
@@ -188,12 +188,21 @@ pub async fn install_update(
             let _ = std::fs::remove_file(&package);
             return Err(format!("The downloaded update is damaged: {error}"));
         }
-        log::info!("Installing PDF Studio {}", update.version);
+        log::info!("Installing Editoria {}", update.version);
         #[cfg(target_os = "macos")]
         match protected_app() {
             // `bytes` were verified above.
-            Some(bundle) => install_protected(&bytes, &bundle)?,
-            None => update.install(&bytes).map_err(|error| error.to_string())?,
+            Some(bundle) => {
+                let renamed = new_name(&bundle);
+                install_protected(&bytes, &bundle, renamed.as_deref())?;
+                if let Some(renamed) = renamed.filter(|path| path.is_dir()) {
+                    remember_new_place(renamed);
+                }
+            }
+            None => {
+                update.install(&bytes).map_err(|error| error.to_string())?;
+                rename_app();
+            }
         }
         #[cfg(not(target_os = "macos"))]
         update.install(&bytes).map_err(|error| error.to_string())?;
@@ -202,6 +211,49 @@ pub async fn install_update(
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+/// The app was called PDF Studio up to version 0.29. An update of such a copy gets the new name
+/// too: this is where it goes, next to the old one, unless something is there already.
+#[cfg(target_os = "macos")]
+fn new_name(bundle: &Path) -> Option<PathBuf> {
+    const OLD_NAME: &str = "PDF Studio.app";
+    const NEW_NAME: &str = "Editoria.app";
+    if bundle.file_name()? != OLD_NAME {
+        return None;
+    }
+    let renamed = bundle.with_file_name(NEW_NAME);
+    (!renamed.exists()).then_some(renamed)
+}
+
+/// Where an update moved this app to, for the restart.
+#[cfg(target_os = "macos")]
+static RENAMED: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+#[cfg(target_os = "macos")]
+fn remember_new_place(bundle: PathBuf) {
+    *RENAMED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(bundle);
+}
+
+/// Give an updated copy that the user owns its new name. When that fails it keeps the old one,
+/// and works as before.
+#[cfg(target_os = "macos")]
+fn rename_app() {
+    let Some(bundle) = crate::app_icon::bundle::path() else {
+        return;
+    };
+    let Some(renamed) = new_name(&bundle) else {
+        return;
+    };
+    match std::fs::rename(&bundle, &renamed) {
+        Ok(()) => {
+            log::info!("Renamed {} to {}", bundle.display(), renamed.display());
+            remember_new_place(renamed);
+        }
+        Err(error) => log::warn!("The app keeps its old name: {error}"),
+    }
 }
 
 /// This app's bundle when it belongs to the system, as the Mac installer leaves it so that it
@@ -230,9 +282,15 @@ else
   exit 1
 fi"#;
 
-/// Install a verified package over an app that belongs to the system, and keep it that way.
+/// Moves the app "$2" to "$4", when "$4" is given and free, and goes on with the new place.
 #[cfg(target_os = "macos")]
-fn install_protected(bytes: &[u8], bundle: &Path) -> Result<(), String> {
+const RENAME_APP: &str =
+    r#"if [ -n "${4:-}" ] && [ ! -e "$4" ] && /bin/mv "$2" "$4"; then set -- "$1" "$4" "$3"; fi"#;
+
+/// Install a verified package over an app that belongs to the system, and keep it that way.
+/// `renamed` is the app's new name, when it gets one.
+#[cfg(target_os = "macos")]
+fn install_protected(bytes: &[u8], bundle: &Path, renamed: Option<&Path>) -> Result<(), String> {
     use std::process::Command;
 
     /// Runs the shell script in the first argument as an administrator.
@@ -241,13 +299,13 @@ fn install_protected(bytes: &[u8], bundle: &Path) -> Result<(), String> {
   repeat with index from 2 to count of argv
     set command to command & " " & quoted form of (item index of argv)
   end repeat
-  do shell script command with prompt "PDF Studio needs your password to install the update." with administrator privileges
+  do shell script command with prompt "Editoria needs your password to install the update." with administrator privileges
 end run"#;
 
     let folder = crate::office::scratch_folder("update").map_err(|error| error.to_string())?;
     // Versions up to 0.12 left a separate uninstaller next to the app.
     let script = format!(
-        "{REPLACE_APP}\nset -- \"$2\"\n(\n{}\n) || true\nset -- \"$(/usr/bin/dirname \"$1\")\"\n{}",
+        "{REPLACE_APP}\n{RENAME_APP}\nset -- \"$2\"\n(\n{}\n) || true\nset -- \"$(/usr/bin/dirname \"$1\")\"\n{}",
         crate::app_icon::bundle::ALLOW_ICON,
         crate::uninstall::REMOVE_OLD_UNINSTALLER
     );
@@ -257,6 +315,7 @@ end run"#;
             .arg(&app)
             .arg(bundle)
             .arg("root:wheel")
+            .args(renamed)
             .output()
             .map_err(|error| error.to_string())?;
         if output.status.success() {
@@ -300,6 +359,22 @@ fn unpack_app(bytes: &[u8], folder: &Path) -> Result<PathBuf, String> {
 /// Start the app again, after an update was installed.
 #[tauri::command]
 pub fn restart_app(app: AppHandle) {
+    // An app that got its new name is no longer where this copy started from.
+    #[cfg(target_os = "macos")]
+    if let Some(renamed) = RENAMED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
+    {
+        match std::process::Command::new("/usr/bin/open")
+            .arg("-n")
+            .arg(&renamed)
+            .spawn()
+        {
+            Ok(_) => return app.exit(0),
+            Err(error) => log::warn!("Could not start {}: {error}", renamed.display()),
+        }
+    }
     app.restart();
 }
 
@@ -338,6 +413,47 @@ mod tests {
         remove_packages(&folder, None);
         assert!(!current.exists());
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn an_app_with_the_old_name_gets_the_new_one() {
+        use std::process::Command;
+
+        let root = crate::office::scratch_folder("rename").unwrap();
+        let old = root.join("PDF Studio.app");
+        let new = root.join("Editoria.app");
+        assert_eq!(new_name(&new), None, "Editoria keeps its name");
+        assert_eq!(new_name(&root.join("Other.app")), None);
+        assert_eq!(new_name(&old), Some(new.clone()));
+
+        std::fs::create_dir_all(&old).unwrap();
+        let rename = |to: Option<&Path>| {
+            let output = Command::new("/bin/sh")
+                .args(["-c", &format!("{RENAME_APP}\nprintf %s \"$2\""), "update"])
+                .arg("/new")
+                .arg(&old)
+                .arg("owner")
+                .args(to)
+                .output()
+                .unwrap();
+            assert!(output.status.success());
+            String::from_utf8(output.stdout).unwrap()
+        };
+        // Without a new name, or with one that is taken, the app stays where it is.
+        assert_eq!(rename(None), old.to_string_lossy());
+        std::fs::create_dir_all(&new).unwrap();
+        assert_eq!(rename(Some(&new)), old.to_string_lossy());
+        assert!(old.is_dir());
+        assert_eq!(
+            new_name(&old),
+            None,
+            "a copy called Editoria is never replaced"
+        );
+        std::fs::remove_dir_all(&new).unwrap();
+        assert_eq!(rename(Some(&new)), new.to_string_lossy());
+        assert!(new.is_dir() && !old.exists());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[cfg(target_os = "macos")]

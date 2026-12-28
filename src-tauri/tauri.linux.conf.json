@@ -3,7 +3,10 @@
   "bundle": {
     "linux": {
       "deb": {
-        "depends": ["curl"]
+        "depends": ["curl"],
+        "conflicts": ["pdf-studio"],
+        "replaces": ["pdf-studio"],
+        "provides": ["pdf-studio"]
       }
     }
   }

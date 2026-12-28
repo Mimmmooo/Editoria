@@ -4,9 +4,9 @@
 
 Please report security problems privately, not in a public issue: open the repository's
 **Security** tab and choose **Report a vulnerability**. Include the steps to reproduce and the
-version of PDF Studio. You will get an answer as soon as possible.
+version of Editoria. You will get an answer as soon as possible.
 
-## What PDF Studio does with your files
+## What Editoria does with your files
 
 - Everything runs on your computer: there is no telemetry, no analytics and no cloud
   conversion. The content security policy only allows the app's own files and its connection to
@@ -16,6 +16,10 @@ version of PDF Studio. You will get an answer as soon as possible.
   when you choose to install it, and downloading a font from Google Fonts when you click **Add**
   next to its name. It sends nothing about you or your files (the server sees your IP address, as
   with any download, and Google the name of the font). Turn the update check off under **?** → **Check for updates** → **Off**.
+- The website, [editoria.pages.dev](https://editoria.pages.dev), is the same app served as plain
+  files by Cloudflare Pages. It opens, changes and converts your files inside your browser and
+  never sends them anywhere. Like any website, Cloudflare sees the requests for the app's own
+  files, the fonts, dictionary and text-reading data it downloads when it needs them.
 - Updates are signed. The app checks the signature and the version it was made for after the
   download and again before installing, and refuses anything that does not match.
 - LibreOffice downloads are compared with a SHA-256 that is part of the app, and refused if they

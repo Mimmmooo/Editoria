@@ -116,16 +116,36 @@ function remember<K, V>(cache: Map<K, Promise<V>>, key: K, load: () => Promise<V
   return loading;
 }
 
-/** In the browser-only mode the development server hands out the files as they are. */
-async function readInBrowser(file: string, offset: number, length?: number): Promise<Uint8Array> {
-  const response = await fetch(`/src-tauri/dictionary/${file}`);
-  if (!import.meta.env.DEV || !response.ok) {
-    throw new Error("The dictionary works in the PDF Studio desktop app.");
-  }
-  const whole = await response.blob();
-  const part = length === undefined ? whole : whole.slice(offset, offset + length);
-  const unpacked = part.stream().pipeThrough(new DecompressionStream("gzip"));
+/** Unpack a gzip block. */
+async function gunzip(packed: Blob): Promise<Uint8Array> {
+  const unpacked = packed.stream().pipeThrough(new DecompressionStream("gzip"));
   return new Uint8Array(await new Response(unpacked).arrayBuffer());
+}
+
+/**
+ * The dictionary on the website: each block of a `.dict` file is a file of its own, named after
+ * where it starts (see scripts/web-assets.mjs), so a lookup downloads only a few kilobytes. The
+ * development server hands out the files as they are.
+ */
+async function readInBrowser(file: string, offset: number, length?: number): Promise<Uint8Array> {
+  if (import.meta.env.DEV) {
+    const response = await fetch(`/src-tauri/dictionary/${file}`);
+    if (!response.ok) throw new Error("The dictionary could not be read.");
+    const whole = await response.blob();
+    return gunzip(length === undefined ? whole : whole.slice(offset, offset + length));
+  }
+  const [language, kind] = file.split(".");
+  const address =
+    kind === "dict"
+      ? `${import.meta.env.BASE_URL}dictionary/${language}/${offset}.bin`
+      : `${import.meta.env.BASE_URL}dictionary/${file}`;
+  const response = await fetch(address);
+  if (!response.ok) throw new Error("The dictionary could not be read. Check your connection.");
+  const packed = await response.blob();
+  if (length !== undefined && packed.size !== length) {
+    throw new Error("The dictionary could not be read. Reload the page and try again.");
+  }
+  return gunzip(packed);
 }
 
 /** The dictionary that comes with the app. */

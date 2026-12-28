@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Make the Mac installer (.pkg) from a built app and LibreOffice.
 #
-#   scripts/make-pkg.sh "<path to PDF Studio.app>" <LibreOffice folder> <aarch64|x64> <output .pkg>
+#   scripts/make-pkg.sh "<path to Editoria.app>" <LibreOffice folder> <aarch64|x64> <output .pkg>
 #
 # The LibreOffice folder is the one scripts/fetch-libreoffice.sh fills. The installer has two
 # options: the app (always installed) and the document converter.
@@ -27,10 +27,11 @@ min_os="$(plist "$app/Contents/Info.plist" 'Print :LSMinimumSystemVersion')"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# The converter's folder keeps the app's old name (see SHARED_CONVERTER in office.rs).
 mkdir -p "$work/app/Applications" "$work/parts" "$work/resources" \
   "$work/converter/Library/Application Support/PDF Studio/converter"
 
-ditto "$app" "$work/app/Applications/PDF Studio.app"
+ditto "$app" "$work/app/Applications/Editoria.app"
 ditto "$office/LibreOffice.app" \
   "$work/converter/Library/Application Support/PDF Studio/converter/LibreOffice.app"
 

@@ -12,8 +12,8 @@ import { ConverterProgressBar } from "../ConverterDialog";
 import { Choice, SettingRow, Toggle } from "./controls";
 
 const CONVERTER_SOURCES = {
-  included: "Installed with PDF Studio.",
-  downloaded: "Added to PDF Studio on this computer.",
+  included: "Installed with Editoria.",
+  downloaded: "Added to Editoria on this computer.",
   system: "Using the LibreOffice installed on this computer.",
 };
 
@@ -151,7 +151,7 @@ export default function PreferencesPanel({ onUninstall }: { onUninstall: () => v
           <div className="setting-row">
             <span className="setting-text">
               <strong>
-                Remove PDF Studio from this {currentSystem() === "macOS" ? "Mac" : "computer"}
+                Remove Editoria from this {currentSystem() === "macOS" ? "Mac" : "computer"}
               </strong>
               <span>You choose whether to keep your settings. Your PDFs are not touched.</span>
             </span>

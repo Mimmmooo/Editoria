@@ -585,7 +585,7 @@ function addAnnotation(doc: PDFDocument, page: PDFPage, id: string, color: strin
     ...built.extra,
   });
   dict.set(PDFName.of("NM"), PDFString.of(id));
-  dict.set(PDFName.of("T"), PDFHexString.fromText("PDF Studio"));
+  dict.set(PDFName.of("T"), PDFHexString.fromText("Editoria"));
   dict.set(PDFName.of("M"), PDFString.fromDate(new Date()));
   page.node.addAnnot(context.register(dict));
 }
@@ -1008,7 +1008,7 @@ export async function applyAnnotations(
     }
   }
 
-  doc.setProducer("PDF Studio");
+  doc.setProducer("Editoria");
   doc.setModificationDate(new Date());
   return doc.save();
 }

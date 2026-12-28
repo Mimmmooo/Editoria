@@ -26,11 +26,33 @@ export interface SystemFontFace {
 let faces: SystemFontFace[] | null = null;
 let loading: Promise<SystemFontFace[]> | null = null;
 
-/** Installed font faces (empty in the browser build). Read once per run. */
+/** Where the website keeps the fonts that come with the app (see scripts/web-assets.mjs). */
+const WEB_FONTS = `${import.meta.env.BASE_URL}fonts/`;
+
+/** The fonts that come with the app, on the website. */
+async function listWebFonts(): Promise<SystemFontFace[]> {
+  const response = await fetch(`${WEB_FONTS}index.json`);
+  if (!response.ok) throw new Error(`The font list answered ${response.status}.`);
+  return ((await response.json()) as SystemFontFace[]).map((face) => ({ ...face, bundled: true }));
+}
+
+/** The file of a font face: from the computer, or from the website. */
+async function readFontFile(face: SystemFontFace): Promise<ArrayBuffer> {
+  if (isDesktop()) return invoke<ArrayBuffer>("read_font", { path: face.path, index: face.index });
+  const path = face.path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(`${WEB_FONTS}${path}`);
+  if (!response.ok) throw new Error(`${face.family} answered ${response.status}.`);
+  return response.arrayBuffer();
+}
+
+/**
+ * Installed font faces, and those that come with the app. The website has only the latter.
+ * Read once per run.
+ */
 export function loadSystemFonts(): Promise<SystemFontFace[]> {
   if (faces) return Promise.resolve(faces);
   if (!loading) {
-    loading = (isDesktop() ? invoke<SystemFontFace[]>("list_fonts") : Promise.resolve([]))
+    loading = (isDesktop() ? invoke<SystemFontFace[]>("list_fonts") : listWebFonts())
       .catch(() => [])
       .then((list) => {
         faces = list;
@@ -105,16 +127,16 @@ const webFonts = new Map<string, Promise<void>>();
 
 /**
  * Make a font that comes with the app usable on the page (the page only knows installed fonts).
- * Does nothing for installed fonts, in the browser build, or when the font is loaded already.
+ * Does nothing for installed fonts, or when the font is loaded already.
  */
 export async function ensureWebFont(family: string, bold = false, italic = false): Promise<void> {
-  if (!isDesktop() || typeof FontFace === "undefined" || typeof document === "undefined") return;
+  if (typeof FontFace === "undefined" || typeof document === "undefined") return;
   const face = pickFace(await loadSystemFonts(), family, bold, italic);
   if (!face?.bundled) return;
   const key = `${face.path}#${face.index}`;
   let loading = webFonts.get(key);
   if (!loading) {
-    loading = invoke<ArrayBuffer>("read_font", { path: face.path, index: face.index })
+    loading = readFontFile(face)
       .then((buffer) =>
         new FontFace(face.family, buffer, {
           weight: String(face.weight),
@@ -279,17 +301,14 @@ export async function loadTextFonts(pieces: TextPiece[]): Promise<FontFiles> {
     // "OTTO": PostScript outlines, see below.
     if (bytes) files[key] = { bytes, subset: bytes[0] !== 0x4f };
   }
-  if (wanted.size === 0 || !isDesktop()) return files;
+  if (wanted.size === 0) return files;
   const list = await loadSystemFonts();
   for (const [key, { face, bold, italic }] of wanted) {
     if (isDocumentFont(face)) continue;
     const found = pickFace(list, face, bold, italic);
     if (!found) continue;
     try {
-      const buffer = await invoke<ArrayBuffer>("read_font", {
-        path: found.path,
-        index: found.index,
-      });
+      const buffer = await readFontFile(found);
       // Subsetting keeps files small; PostScript-outline fonts are embedded whole, which
       // pdf-lib handles more reliably.
       files[key] = { bytes: new Uint8Array(buffer), subset: !found.cff };

@@ -57,7 +57,7 @@ export async function readAnyBrowserFile(file: File): Promise<OpenedFile> {
 }
 
 /**
- * Where LibreOffice comes from: PDF Studio's installer, a download made in the app, or the
+ * Where LibreOffice comes from: Editoria's installer, a download made in the app, or the
  * computer itself.
  */
 export type ConverterSource = "included" | "downloaded" | "system";
@@ -100,7 +100,7 @@ export async function officeConvert(
   target: string,
 ): Promise<Uint8Array> {
   if (!isDesktop()) {
-    throw new Error("Converting Office documents works in the PDF Studio desktop app.");
+    throw new Error("Converting Office documents works in the Editoria desktop app.");
   }
   logInfo(`Office conversion of "${name}" to ${target} (${bytes.byteLength} bytes)`);
   const result = await invoke<ArrayBuffer>("office_convert", bytes, {
@@ -198,7 +198,7 @@ export interface AvailableUpdate {
 
 /** Ask GitHub for a newer version (desktop only). Null when this one is up to date. */
 export async function checkForUpdate(): Promise<AvailableUpdate | null> {
-  if (!isDesktop()) throw new Error("Updates work in the PDF Studio desktop app.");
+  if (!isDesktop()) throw new Error("Updates work in the Editoria desktop app.");
   return (await invoke<AvailableUpdate | null>("check_for_update")) ?? null;
 }
 

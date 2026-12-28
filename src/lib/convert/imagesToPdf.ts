@@ -182,8 +182,8 @@ export async function imagesToPdf(
 ): Promise<Uint8Array> {
   if (images.length === 0) throw new Error("Choose at least one image.");
   const output = await PDFDocument.create();
-  output.setProducer("PDF Studio");
-  output.setCreator("PDF Studio");
+  output.setProducer("Editoria");
+  output.setCreator("Editoria");
   for (const image of images) {
     const embedded =
       image.kind === "jpg"

@@ -132,7 +132,9 @@ export default function ConvertPage({ activeDocument, onOpenPdfs, onBack }: Conv
           />
         ) : tool.office && officeMissing && !tool.basic ? (
           <ConverterNote task={tool.title}>
-            {`${tool.title} needs LibreOffice, which is not installed.`}
+            {isDesktop()
+              ? `${tool.title} needs LibreOffice, which is not installed.`
+              : `${tool.title} works in the Editoria desktop app.`}
           </ConverterNote>
         ) : (
           <ToPdfWorkspace
@@ -643,7 +645,9 @@ function FromPdfWorkspace({
       )}
       {locked && (
         <ConverterNote task={target.title}>
-          {`${target.title} needs LibreOffice, which is not installed.`}
+          {isDesktop()
+            ? `${target.title} needs LibreOffice, which is not installed.`
+            : `${target.title} works in the Editoria desktop app.`}
         </ConverterNote>
       )}
       {current ? (

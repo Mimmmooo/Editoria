@@ -30,7 +30,7 @@ pub fn start_uninstall() -> Result<(), String> {
             .map(drop)
             .map_err(|error| format!("The uninstaller could not start: {error}"));
     }
-    Err("This copy of PDF Studio has no uninstaller.".into())
+    Err("This copy of Editoria has no uninstaller.".into())
 }
 
 /// Removes "Uninstall PDF Studio" from the folder "$1". Versions up to 0.12 came with it.
@@ -50,12 +50,16 @@ pub fn remove_old_uninstaller(app: &tauri::AppHandle) {
 
     const APPLICATIONS: &str = "/Applications";
     const AS_ADMINISTRATOR: &str = r#"on run argv
-  do shell script "/bin/sh -c " & quoted form of (item 1 of argv) & " remove " & quoted form of (item 2 of argv) with prompt "PDF Studio no longer needs its separate uninstaller. Enter your password to remove it." with administrator privileges
+  do shell script "/bin/sh -c " & quoted form of (item 1 of argv) & " remove " & quoted form of (item 2 of argv) with prompt "Editoria no longer needs the separate uninstaller of PDF Studio. Enter your password to remove it." with administrator privileges
 end run"#;
 
     let old = Path::new(APPLICATIONS).join("Uninstall PDF Studio.app");
-    let installed =
-        std::env::current_exe().is_ok_and(|path| path.starts_with("/Applications/PDF Studio.app"));
+    // The app was called PDF Studio up to version 0.29; an update gives it the new name.
+    let installed = std::env::current_exe().is_ok_and(|path| {
+        ["PDF Studio.app", "Editoria.app"]
+            .iter()
+            .any(|name| path.starts_with(Path::new(APPLICATIONS).join(name)))
+    });
     if !installed || !old.exists() {
         return;
     }

@@ -17,15 +17,9 @@ const LINKS: &[(&str, &str)] = &[
         "suggestion",
         "mailto:hasiibur.rahmaan@gmail.com?subject=Editoria%3A%20suggestion%20or%20problem",
     ),
+    ("namao", "https://github.com/hasiiib/namao"),
     ("trimistra", "https://trimistra.pages.dev"),
-    (
-        "download-manager",
-        "https://github.com/hasiiib/download-manager",
-    ),
-    (
-        "earbud-manager",
-        "https://github.com/Mimmmooo/earbud-manager",
-    ),
+    ("perikit", "https://github.com/hasiiib/perikit"),
 ];
 
 fn address(name: &str) -> Option<&'static str> {

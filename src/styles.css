@@ -4762,12 +4762,40 @@ footer {
   min-width: 0;
 }
 
-.modal .about .about-apps {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 12px;
+.about-apps {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 14px;
   font-size: 12.5px;
+}
+
+.about-apps > strong {
+  font-size: 13px;
+}
+
+.about-apps ul {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.about-apps li {
+  display: contents;
+}
+
+.about-apps li > .link-button {
+  justify-self: end;
+  font-weight: 600;
+}
+
+.about-apps li > span {
+  color: var(--ink-soft);
 }
 
 .about-email {

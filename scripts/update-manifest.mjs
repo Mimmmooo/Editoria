@@ -105,7 +105,7 @@ const releaseText = (versions) => {
   if (missing.length > 0) lines.push("", `Not available yet: ${missing.join(", ")}.`);
   return [
     section.text.replace(/^## .*\n+/, "### What's new\n\n").trim(),
-    `### Download\n\n${lines.join("\n")}\n\nOr use Editoria in your browser, without installing it: https://editoria.pages.dev`,
+    `### Download\n\n${lines.join("\n")}\n\nOr use Editoria in your browser, without installing it: https://editoriapdf.pages.dev`,
     "The `.app.tar.gz` and `latest-*.json` files are used by the app's own updater.",
   ].join("\n\n");
 };

@@ -3,8 +3,9 @@
  * fonts, pictures and layout the app uses LibreOffice.
  */
 import JSZip from "jszip";
-import { PDFDocument, StandardFonts } from "pdf-lib";
-import type { PDFFont } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import type { PDFFont, PDFPage } from "pdf-lib";
+import { isDesktop } from "../platform";
 import { PAGE_SIZES } from "./imagesToPdf";
 import type { TextBlock } from "./textLayout";
 
@@ -14,7 +15,7 @@ const PACKAGE = "http://schemas.openxmlformats.org/package/2006";
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
 /** Text for XML, without the control characters that XML files may not contain. */
-const escapeXml = (text: string) =>
+export const escapeXml = (text: string) =>
   text
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "")
@@ -166,7 +167,7 @@ export function blocksToOdt(blocks: TextBlock[]): Promise<Uint8Array> {
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
-const unescapeXml = (text: string) =>
+export const unescapeXml = (text: string) =>
   text.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (whole, hex, decimal, name) => {
     if (hex || decimal) {
       const code = hex ? Number.parseInt(hex as string, 16) : Number(decimal);
@@ -236,19 +237,22 @@ export async function docxToBlocks(bytes: Uint8Array): Promise<TextBlock[]> {
   return blocks;
 }
 
+/** The text of a text file: UTF-8 or UTF-16, or else Windows' Western European letters. */
+export function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
 /** The paragraphs of a text file. */
 export function textToBlocks(bytes: Uint8Array): TextBlock[] {
-  let text: string;
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) text = new TextDecoder("utf-16le").decode(bytes);
-  else if (bytes[0] === 0xfe && bytes[1] === 0xff) text = new TextDecoder("utf-16be").decode(bytes);
-  else {
-    try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    } catch {
-      text = new TextDecoder("windows-1252").decode(bytes);
-    }
-  }
-  return text.split(/\r\n|\r|\n/).map((line) => ({ text: line, level: 0 }));
+  return decodeText(bytes)
+    .split(/\r\n|\r|\n/)
+    .map((line) => ({ text: line, level: 0 }));
 }
 
 /** Split a paragraph into lines that fit the width. Words longer than a line are broken. */
@@ -279,14 +283,39 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
 
 const MARGIN = 64;
 const SIZES = [11, 18, 15, 12.5];
+/** Table text, and the smallest it gets to make a wide table fit. */
+const TABLE_SIZE = 9;
+const SMALLEST_TABLE_SIZE = 6;
+const CELL_PADDING = 3;
+/** No column is narrower than this. */
+const NARROWEST_COLUMN = 24;
 
-/** A PDF of plain headings and paragraphs on A4 pages. */
-export async function blocksToPdf(blocks: TextBlock[], title: string): Promise<Uint8Array> {
-  if (!blocks.some(({ text }) => text.trim())) throw new Error("This file has no text to convert.");
+/** The size of the pages, in points. Without it, A4: across when a table needs the width. */
+export interface BlocksPage {
+  width: number;
+  height: number;
+}
+
+/** What to do about a letter that the PDF's fonts do not have. */
+const MISSING_LETTER = () =>
+  isDesktop()
+    ? "Install LibreOffice to convert this file."
+    : "The Editoria desktop app converts this file with all its letters.";
+
+/** A PDF of plain headings, paragraphs and tables. */
+export async function blocksToPdf(
+  blocks: TextBlock[],
+  title: string,
+  pageSize?: BlocksPage,
+): Promise<Uint8Array> {
+  const hasText = blocks.some(
+    ({ text, rows }) => text.trim() || rows?.some((row) => row.some((cell) => cell.trim())),
+  );
+  if (!hasText) throw new Error("This file has no text to convert.");
   const output = await PDFDocument.create();
   output.setTitle(title);
-  output.setProducer("PDF Studio");
-  output.setCreator("PDF Studio");
+  output.setProducer("Editoria");
+  output.setCreator("Editoria");
   const regular = await output.embedFont(StandardFonts.Helvetica);
   const bold = await output.embedFont(StandardFonts.HelveticaBold);
   // Every PDF viewer has these fonts, but they only cover Western European letters.
@@ -302,30 +331,122 @@ export async function blocksToPdf(blocks: TextBlock[], title: string): Promise<U
       .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "");
     for (const character of simple) {
       if (character !== "\n" && !known.has(character.codePointAt(0) ?? 0)) {
-        throw new Error(
-          `The basic conversion cannot write “${character}”. Install LibreOffice to convert this file.`,
-        );
+        throw new Error(`The basic conversion cannot write “${character}”. ${MISSING_LETTER()}`);
       }
     }
     return simple;
   };
 
-  const { width, height } = PAGE_SIZES.a4;
-  let page = output.addPage([width, height]);
-  let y = height - MARGIN;
+  const cleaned = blocks.map((block) =>
+    block.rows && block.rows.length > 0
+      ? { ...block, rows: block.rows.map((row) => row.map(clean)) }
+      : { ...block, text: clean(block.text), rows: undefined },
+  );
+  const portrait = PAGE_SIZES.a4;
+  /** The width each column needs for its longest line, in loops: sheets can be long. */
+  const naturalWidths = (rows: string[][], size: number) => {
+    const widths: number[] = [];
+    for (const [index, row] of rows.entries()) {
+      const font = index === 0 ? bold : regular;
+      for (const [column, cell] of row.entries()) {
+        let longest = widths[column] ?? NARROWEST_COLUMN;
+        for (const line of cell.split("\n")) {
+          longest = Math.max(longest, font.widthOfTextAtSize(line, size));
+        }
+        widths[column] = longest;
+      }
+    }
+    return Array.from(widths, (value) => (value ?? NARROWEST_COLUMN) + CELL_PADDING * 2);
+  };
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+  // Pages lie on their side when a table is wider than an upright page.
+  const wide = cleaned.some(
+    ({ rows }) => rows && sum(naturalWidths(rows, TABLE_SIZE)) > portrait.width - MARGIN * 2,
+  );
+  const { width, height } = pageSize ?? {
+    width: wide ? portrait.height : portrait.width,
+    height: wide ? portrait.width : portrait.height,
+  };
+  const margin = Math.min(MARGIN, width / 10, height / 10);
+  const available = width - margin * 2;
+  // Slides are seen from further away: their letters are larger.
+  const scale = pageSize ? Math.min(2, Math.max(1, Math.min(width, height) / 400)) : 1;
+
+  let page: PDFPage = output.addPage([width, height]);
+  let y = height - margin;
   const addPage = () => {
     page = output.addPage([width, height]);
-    y = height - MARGIN;
+    y = height - margin;
   };
-  for (const { text, level, newPage } of blocks) {
-    if (newPage && y < height - MARGIN) addPage();
+
+  const drawTable = (rows: string[][]) => {
+    let size = TABLE_SIZE * scale;
+    let widths = naturalWidths(rows, size);
+    if (sum(widths) > available) {
+      // Smaller letters first, then narrower columns, whose cells wrap.
+      size = Math.max(SMALLEST_TABLE_SIZE, (size * available) / sum(widths));
+      widths = naturalWidths(rows, size);
+      const share = available / sum(widths);
+      if (share < 1) {
+        const floor = Math.min(NARROWEST_COLUMN, available / widths.length);
+        widths = widths.map((value) => Math.max(floor, value * share));
+        const fitted = available / sum(widths);
+        if (fitted < 1) widths = widths.map((value) => value * fitted);
+      }
+    }
+    const lineHeight = size * 1.25;
+    const most = Math.max(1, Math.floor((height - margin * 2 - CELL_PADDING * 2) / lineHeight));
+    for (const [index, row] of rows.entries()) {
+      const font = index === 0 ? bold : regular;
+      const cells = widths.map((cellWidth, column) =>
+        wrap(row[column] ?? "", font, size, Math.max(1, cellWidth - CELL_PADDING * 2)).slice(
+          0,
+          most,
+        ),
+      );
+      const lines = Math.max(1, ...cells.map((cell) => cell.length));
+      const rowHeight = lines * lineHeight + CELL_PADDING * 2;
+      if (y - rowHeight < margin) addPage();
+      let x = margin;
+      for (const [column, cell] of cells.entries()) {
+        page.drawRectangle({
+          x,
+          y: y - rowHeight,
+          width: widths[column],
+          height: rowHeight,
+          borderColor: rgb(0.6, 0.6, 0.6),
+          borderWidth: 0.5,
+          ...(index === 0 && { color: rgb(0.94, 0.94, 0.94) }),
+        });
+        for (const [line, text] of cell.entries()) {
+          if (!text) continue;
+          page.drawText(text, {
+            x: x + CELL_PADDING,
+            y: y - CELL_PADDING - lineHeight * line - size,
+            size,
+            font,
+          });
+        }
+        x += widths[column];
+      }
+      y -= rowHeight;
+    }
+    y -= TABLE_SIZE * scale;
+  };
+
+  for (const { text, level, newPage, rows } of cleaned) {
+    if (newPage && y < height - margin) addPage();
+    if (rows) {
+      drawTable(rows);
+      continue;
+    }
     const font = level > 0 ? bold : regular;
-    const size = SIZES[level];
-    if (level > 0 && y < height - MARGIN) y -= size * 0.6;
-    for (const line of wrap(clean(text), font, size, width - MARGIN * 2)) {
-      if (y - size < MARGIN) addPage();
+    const size = SIZES[level] * scale;
+    if (level > 0 && y < height - margin) y -= size * 0.6;
+    for (const line of wrap(text, font, size, available)) {
+      if (y - size < margin) addPage();
       y -= size;
-      if (line) page.drawText(line, { x: MARGIN, y, size, font });
+      if (line) page.drawText(line, { x: margin, y, size, font });
       y -= size * 0.4;
     }
     y -= size * 0.3;

@@ -57,7 +57,7 @@ const SYSTEMS = {
       [/_amd64\.deb$/, ["linux-x86_64-deb"]],
     ],
     required: ["linux-x86_64"],
-    help: "on Ubuntu 24.04 or newer, install `amd64.deb` (`sudo apt install ./PDF.Studio_*_amd64.deb`), or make `amd64.AppImage` executable and run it without installing. Add the document converter (LibreOffice) later with one click from the Convert screen.",
+    help: "on Ubuntu 24.04 or newer, install `amd64.deb` (`sudo apt install ./Editoria_*_amd64.deb`), or make `amd64.AppImage` executable and run it without installing. Add the document converter (LibreOffice) later with one click from the Convert screen.",
   },
 };
 const NAMES = Object.keys(SYSTEMS);
@@ -105,7 +105,7 @@ const releaseText = (versions) => {
   if (missing.length > 0) lines.push("", `Not available yet: ${missing.join(", ")}.`);
   return [
     section.text.replace(/^## .*\n+/, "### What's new\n\n").trim(),
-    `### Download\n\n${lines.join("\n")}`,
+    `### Download\n\n${lines.join("\n")}\n\nOr use Editoria in your browser, without installing it: https://editoria.pages.dev`,
     "The `.app.tar.gz` and `latest-*.json` files are used by the app's own updater.",
   ].join("\n\n");
 };

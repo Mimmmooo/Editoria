@@ -35,17 +35,24 @@ export default function UpdatesPanel({ onInstall }: { onInstall: () => void }) {
   const update = usePreferencesStore((state) => state.update);
   const { status, version, notes, progress, error, check, download } = useUpdateStore();
 
-  if (!isDesktop()) return <p>Updates work in the PDF Studio desktop app.</p>;
+  if (!isDesktop()) {
+    return (
+      <p>
+        This website is Editoria {__APP_VERSION__}, and always the newest version: a new one comes
+        with the next visit or when you reload the page.
+      </p>
+    );
+  }
 
   const busy = status === "checking" || status === "downloading" || status === "installing";
   const headline =
     status === "checking"
       ? "Checking…"
       : version
-        ? `PDF Studio ${version} is ${status === "ready" ? "ready to install" : "available"}`
+        ? `Editoria ${version} is ${status === "ready" ? "ready to install" : "available"}`
         : status === "current"
-          ? "PDF Studio is up to date"
-          : `PDF Studio ${__APP_VERSION__}`;
+          ? "Editoria is up to date"
+          : `Editoria ${__APP_VERSION__}`;
 
   return (
     <>
@@ -107,7 +114,7 @@ export default function UpdatesPanel({ onInstall }: { onInstall: () => void }) {
         </SettingRow>
       )}
       <p className="settings-note">
-        Checking contacts GitHub, where PDF Studio is published. Nothing about you or your files is
+        Checking contacts GitHub, where Editoria is published. Nothing about you or your files is
         sent. Every update is verified before it is installed.
       </p>
     </>

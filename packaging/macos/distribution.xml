@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Mac installer's pages and options. scripts/make-pkg.sh fills in the @…@ values. -->
 <installer-gui-script minSpecVersion="2">
-  <title>PDF Studio</title>
+  <title>Editoria</title>
   <welcome file="welcome.html"/>
   <license file="license.txt"/>
   <conclusion file="conclusion.html"/>
@@ -15,12 +15,12 @@
     <line choice="app"/>
     <line choice="converter"/>
   </choices-outline>
-  <choice id="app" title="PDF Studio" enabled="false" selected="true"
+  <choice id="app" title="Editoria" enabled="false" selected="true"
     description="Read, mark up, organize and create PDFs. Always installed.">
     <pkg-ref id="com.pdfstudio.desktop.app"/>
   </choice>
   <choice id="converter" title="Document converter (LibreOffice)" start_selected="true"
-    description="Needed to convert Word, PowerPoint and Excel files. Leave it ticked for the full installation. Without it, PDF Studio offers simpler conversions, and you can add the converter later from inside the app.">
+    description="Needed to convert Word, PowerPoint and Excel files. Leave it ticked for the full installation. Without it, Editoria offers simpler conversions, and you can add the converter later from inside the app.">
     <pkg-ref id="com.pdfstudio.desktop.converter"/>
   </choice>
   <pkg-ref id="com.pdfstudio.desktop.app" version="@VERSION@">app.pkg</pkg-ref>

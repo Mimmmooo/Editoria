@@ -61,7 +61,7 @@ export default function UnsavedChangesDialog({
           )}
           <p>
             {kept
-              ? "Your PDF file doesn’t have your latest changes yet. They are kept in PDF Studio, so you can go on later."
+              ? "Your PDF file doesn’t have your latest changes yet. They are kept in Editoria, so you can go on later."
               : "Your changes could not be kept on this computer. They will be lost if you don’t export them."}
           </p>
         </div>

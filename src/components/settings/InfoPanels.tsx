@@ -1,8 +1,9 @@
 import changelog from "../../../CHANGELOG.md?raw";
 import { currentSystem, parseChangelog, releasesFor } from "../../lib/changelog";
-import { Mail, Star } from "lucide-react";
+import { Download, Globe, Mail, Star } from "lucide-react";
 import { shortcutLabel } from "../../lib/hoverTips";
 import { openLink, SUGGESTION_EMAIL } from "../../lib/links";
+import { isDesktop } from "../../lib/platform";
 import type { LinkName } from "../../lib/links";
 import Logo from "../Logo";
 import ReleaseList from "./ReleaseList";
@@ -85,7 +86,7 @@ export function AboutPanel() {
   return (
     <div className="about">
       <Logo size={72} />
-      <strong>PDF Studio</strong>
+      <strong>Editoria</strong>
       <span>Version {__APP_VERSION__}</span>
       <p>
         Made by{" "}
@@ -97,15 +98,47 @@ export function AboutPanel() {
           Hasibur Rahman Ayon
         </button>
       </p>
-      <p>
-        A free, open-source PDF app. Your files never leave this computer: PDF Studio only goes
-        online to look for updates, which you can turn off, and to download LibreOffice or a font if
-        you ask for it.
-      </p>
+      {isDesktop() ? (
+        <p>
+          A free, open-source PDF app. Your files never leave this computer: Editoria only goes
+          online to look for updates, which you can turn off, and to download LibreOffice or a font
+          if you ask for it.
+        </p>
+      ) : (
+        <p>
+          A free, open-source PDF app. Your files never leave this device: the website does all its
+          work in your browser and sends your files nowhere.
+        </p>
+      )}
+      {isDesktop() ? (
+        <div className="about-card">
+          <Globe size={18} />
+          <span className="setting-text">
+            <strong>Editoria on the web</strong>
+            <span>The same app in any browser, for computers without it.</span>
+          </span>
+          <button className="secondary-button" onClick={() => openLink("website")}>
+            Open website
+          </button>
+        </div>
+      ) : (
+        <div className="about-card">
+          <Download size={18} />
+          <span className="setting-text">
+            <strong>Editoria for your computer</strong>
+            <span>
+              Free for Windows, macOS and Linux. Works offline, converts with full layout.
+            </span>
+          </span>
+          <button className="secondary-button" onClick={() => openLink("download")}>
+            Get the app
+          </button>
+        </div>
+      )}
       <div className="about-card">
         <Star size={18} />
         <span className="setting-text">
-          <strong>Enjoying PDF Studio?</strong>
+          <strong>Enjoying Editoria?</strong>
           <span>A star on GitHub helps other people find it.</span>
         </span>
         <button className="secondary-button" onClick={() => openLink("repository")}>

@@ -76,6 +76,10 @@ export const TO_PDF_TOOLS: ToPdfTool[] = [
     description: "One page for every slide.",
     extensions: ["ppt", "pptx", "pptm", "pps", "ppsx", "pot", "potx", "odp", "otp", "key"],
     office: true,
+    basic: {
+      description: "Only the words and tables of .pptx files, one page for every slide.",
+      extensions: ["pptx"],
+    },
   },
   {
     id: "excel",
@@ -85,6 +89,10 @@ export const TO_PDF_TOOLS: ToPdfTool[] = [
     description: "Spreadsheets and CSV files, sheet by sheet.",
     extensions: ["xls", "xlsx", "xlsm", "xlsb", "ods", "ots", "csv", "numbers"],
     office: true,
+    basic: {
+      description: "The values of .xlsx and .csv files as tables, without colours or charts.",
+      extensions: ["xlsx", "xlsm", "csv"],
+    },
   },
   {
     id: "images",
@@ -137,6 +145,9 @@ export const FROM_PDF_TARGETS: FromPdfTarget[] = [
     icon: Presentation,
     title: "PDF to PowerPoint",
     description: "One slide for every page.",
+    basic: {
+      description: "Every page as a picture on its own slide; the words cannot be changed.",
+    },
   },
   {
     id: "images",

@@ -1,6 +1,7 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   CircleHelp,
+  Download,
   Info,
   Keyboard,
   Palette,
@@ -9,6 +10,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { shortcutLabel } from "../lib/hoverTips";
+import { openLink } from "../lib/links";
+import { isDesktop } from "../lib/platform";
 import type { SettingsSection } from "./settings/sections";
 
 interface HelpMenuProps {
@@ -38,10 +41,16 @@ export default function HelpMenu({ updateVersion, onOpenSettings, onCheckUpdates
             <SlidersHorizontal size={16} /> Preferences
             <kbd>{shortcutLabel("Mod+,")}</kbd>
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="menu-item" onSelect={onCheckUpdates}>
-            <RefreshCw size={16} /> Check for updates
-            {updateVersion && <span className="menu-badge">{updateVersion}</span>}
-          </DropdownMenu.Item>
+          {isDesktop() ? (
+            <DropdownMenu.Item className="menu-item" onSelect={onCheckUpdates}>
+              <RefreshCw size={16} /> Check for updates
+              {updateVersion && <span className="menu-badge">{updateVersion}</span>}
+            </DropdownMenu.Item>
+          ) : (
+            <DropdownMenu.Item className="menu-item" onSelect={() => openLink("download")}>
+              <Download size={16} /> Get the desktop app
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Separator className="menu-separator" />
           <DropdownMenu.Item className="menu-item" onSelect={() => onOpenSettings("whats-new")}>
             <Sparkles size={16} /> What’s new
@@ -50,7 +59,7 @@ export default function HelpMenu({ updateVersion, onOpenSettings, onCheckUpdates
             <Keyboard size={16} /> Keyboard shortcuts
           </DropdownMenu.Item>
           <DropdownMenu.Item className="menu-item" onSelect={() => onOpenSettings("about")}>
-            <Info size={16} /> About PDF Studio
+            <Info size={16} /> About Editoria
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

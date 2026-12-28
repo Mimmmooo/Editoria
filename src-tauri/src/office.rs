@@ -59,10 +59,11 @@ pub fn is_convertible_input(path: &Path) -> bool {
         })
 }
 
-/// Where the Mac installer puts the document converter.
+/// Where the Mac installer puts the document converter. The folder keeps the app's old name, so
+/// that a converter installed for PDF Studio is still found.
 pub const SHARED_CONVERTER: &str = "/Library/Application Support/PDF Studio/converter";
 
-/// The program inside a folder that holds PDF Studio's own copy of LibreOffice.
+/// The program inside a folder that holds Editoria's own copy of LibreOffice.
 pub fn soffice_in(folder: &Path) -> PathBuf {
     if cfg!(target_os = "windows") {
         folder.join("program").join("soffice.exe")
@@ -119,7 +120,7 @@ fn system_candidates() -> Vec<PathBuf> {
     candidates
 }
 
-/// Find LibreOffice: `PDF_STUDIO_SOFFICE`, then PDF Studio's own copies in the given folders,
+/// Find LibreOffice: `PDF_STUDIO_SOFFICE`, then Editoria's own copies in the given folders,
 /// then one installed on the computer.
 pub fn find_soffice(own_folders: &[PathBuf]) -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("PDF_STUDIO_SOFFICE").map(PathBuf::from) {
@@ -339,7 +340,7 @@ mod tests {
         };
         let folder = scratch_folder("convert").unwrap();
         let input = folder.join("hello.txt");
-        fs::write(&input, "Hello from PDF Studio").unwrap();
+        fs::write(&input, "Hello from Editoria").unwrap();
         let output = convert(
             &soffice,
             &input,

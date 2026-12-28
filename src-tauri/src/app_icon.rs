@@ -161,10 +161,10 @@ pub mod bundle {
 
     pub fn unlock() -> Result<(), String> {
         const AS_ADMINISTRATOR: &str = r#"on run argv
-  do shell script "/bin/sh -c " & quoted form of (item 1 of argv) & " icon " & quoted form of (item 2 of argv) with prompt "PDF Studio needs your password once, to show its icon in the colours of your theme." with administrator privileges
+  do shell script "/bin/sh -c " & quoted form of (item 1 of argv) & " icon " & quoted form of (item 2 of argv) with prompt "Editoria needs your password once, to show its icon in the colours of your theme." with administrator privileges
 end run"#;
 
-        let app = path().ok_or("PDF Studio is not installed as an app.")?;
+        let app = path().ok_or("Editoria is not installed as an app.")?;
         let output = Command::new("/usr/bin/osascript")
             .args(["-e", AS_ADMINISTRATOR, ALLOW_ICON])
             .arg(&app)

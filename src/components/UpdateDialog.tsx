@@ -50,11 +50,11 @@ export default function UpdateDialog({ onInstall }: { onInstall: () => void }) {
               </span>
               <div>
                 <Dialog.Title>
-                  PDF Studio {version} is {ready ? "ready to install" : "available"}
+                  Editoria {version} is {ready ? "ready to install" : "available"}
                 </Dialog.Title>
                 <p>
                   {ready
-                    ? "PDF Studio will restart. You’ll be asked about changes you haven’t exported first."
+                    ? "Editoria will restart. You’ll be asked about changes you haven’t exported first."
                     : `You have version ${__APP_VERSION__}.`}
                 </p>
               </div>

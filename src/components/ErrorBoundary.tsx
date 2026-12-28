@@ -23,10 +23,10 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <main className="app error-state" role="alert">
           <section>
-            <h1>PDF Studio needs to restart this view</h1>
+            <h1>Editoria needs to restart this view</h1>
             <p>The document view encountered a problem. Your original files are safe.</p>
             <button className="retry-button" onClick={this.reload}>
-              Reload PDF Studio
+              Reload Editoria
             </button>
           </section>
         </main>

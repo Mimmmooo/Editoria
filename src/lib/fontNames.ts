@@ -1,6 +1,6 @@
 /**
  * Fonts of Microsoft Office and other programs that may not be given away with an app, and the
- * open font that comes with PDF Studio and looks most like each. The font menu finds the open
+ * open font that comes with Editoria and looks most like each. The font menu finds the open
  * font under both names.
  */
 export const LOOK_ALIKES: Record<string, string> = {

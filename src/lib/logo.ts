@@ -1,4 +1,4 @@
-/** The PDF Studio mark: a folded page on a tile in the theme's colours, with a spark. */
+/** The Editoria mark: a folded page on a tile in the theme's colours, with a spark. */
 
 /** CSS colours, or CSS variables when the drawing is part of the page. */
 export interface LogoColors {

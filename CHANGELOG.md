@@ -1,8 +1,25 @@
-# What's new in PDF Studio
+# What's new in Editoria
 
 This file is shown in the app (the **?** button → **What's new**), in the update pop-up and as
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
+
+## 0.30.0 (2026-12-28)
+
+- **PDF Studio is now Editoria.** A new name for the same app. Updating keeps your settings,
+  recent files, themes and unfinished work, and the copy on your computer gets the new name: on
+  Windows it moves to a folder called Editoria, on a Mac it becomes **Editoria** in Applications,
+  and on Ubuntu the package `editoria` takes the place of `pdf-studio`.
+- **Editoria on the web.** Open **editoria.pages.dev** in any browser to use Editoria without
+  installing it: read, edit, organize, create, compress, scan, look up words and read the text in
+  pictures, with the 135 fonts that come with the app. Your files stay in your browser and are
+  never uploaded. The website is updated together with the app.
+- **PowerPoint and Excel to PDF without LibreOffice.** The basic conversion now also takes .pptx
+  files, one page for each slide with its words and tables, and .xlsx and .csv files, sheet by
+  sheet as tables, with dates and percentages as the sheet shows them. Wide sheets get pages on
+  their side.
+- **PDF to PowerPoint without LibreOffice.** Every page becomes a picture on its own slide.
+- **About** shows the website in the desktop app, and the desktop app on the website.
 
 ## 0.29.0 (2026-12-25)
 

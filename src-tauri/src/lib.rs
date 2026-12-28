@@ -272,7 +272,7 @@ fn app_menu(handle: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri:
     let quit = MenuItem::with_id(
         handle,
         QUIT_MENU_ID,
-        "Quit PDF Studio",
+        "Quit Editoria",
         true,
         Some("CmdOrCtrl+Q"),
     )?;
@@ -292,7 +292,7 @@ fn app_menu(handle: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri:
     )?;
     let app = Submenu::with_items(
         handle,
-        "PDF Studio",
+        "Editoria",
         true,
         &[
             &PredefinedMenuItem::about(handle, None, None)?,
@@ -433,7 +433,7 @@ pub fn run() {
             updates::restart_app
         ])
         .build(tauri::generate_context!())
-        .expect("error while running PDF Studio")
+        .expect("error while running Editoria")
         .run(|app, event| match event {
             // A download must not go on after the app has quit.
             tauri::RunEvent::Exit => app.state::<converter::Installation>().cancel(),

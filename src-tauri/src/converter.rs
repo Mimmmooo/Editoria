@@ -564,7 +564,7 @@ mod tests {
             assert_eq!(runtime[header + 4..header + 6], [0x64, 0x86], "x64");
         }
         let input = root.join("hello.txt");
-        fs::write(&input, "Hello from PDF Studio").unwrap();
+        fs::write(&input, "Hello from Editoria").unwrap();
         let pdf = office::convert(
             &soffice,
             &input,

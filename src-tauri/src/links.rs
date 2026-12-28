@@ -5,12 +5,17 @@ use crate::system;
 
 /// The app's own links. The page can pick one, not make one up.
 const LINKS: &[(&str, &str)] = &[
-    ("repository", "https://github.com/Mimmmooo/pdf-tools"),
+    ("repository", "https://github.com/Mimmmooo/Editoria"),
+    ("website", "https://editoria.pages.dev"),
+    (
+        "download",
+        "https://github.com/Mimmmooo/Editoria/releases/latest",
+    ),
     ("mim", "https://github.com/Mimmmooo"),
     ("ayon", "https://github.com/hasiiib"),
     (
         "suggestion",
-        "mailto:hasiibur.rahmaan@gmail.com?subject=PDF%20Studio%3A%20suggestion%20or%20problem",
+        "mailto:hasiibur.rahmaan@gmail.com?subject=Editoria%3A%20suggestion%20or%20problem",
     ),
     ("trimistra", "https://trimistra.pages.dev"),
     (

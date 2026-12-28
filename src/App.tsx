@@ -27,7 +27,7 @@ import { usePreferencesStore } from "./store/preferencesStore";
 import { useUpdateStore } from "./store/updateStore";
 import { useWorkStore } from "./store/workStore";
 
-/** How long the note "PDF Studio was updated" stays. */
+/** How long the note "Editoria was updated" stays. */
 const UPDATED_NOTICE_MS = 12_000;
 
 export default function App() {
@@ -97,7 +97,7 @@ export default function App() {
     if (isDesktop()) void useUpdateStore.getState().check(false);
   }, [openSettings]);
 
-  // The macOS menu bar (PDF Studio → Settings…, Check for Updates…) and Ctrl/Cmd + comma.
+  // The macOS menu bar (Editoria → Settings…, Check for Updates…) and Ctrl/Cmd + comma.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.key !== ",") return;
@@ -216,7 +216,7 @@ export default function App() {
             onFocus={() => setNoticeHeld(true)}
             onBlur={() => setNoticeHeld(false)}
           >
-            <span>PDF Studio was updated to version {__APP_VERSION__}.</span>
+            <span>Editoria was updated to version {__APP_VERSION__}.</span>
             <button
               className="link-button"
               onClick={() => {
@@ -235,7 +235,7 @@ export default function App() {
         {askForStar && view === "home" && (
           <div className="notice" role="status">
             <Star size={16} />
-            <span>Enjoying PDF Studio? A star on GitHub helps other people find it.</span>
+            <span>Enjoying Editoria? A star on GitHub helps other people find it.</span>
             <button
               className="link-button"
               onClick={() => {
@@ -322,7 +322,7 @@ export default function App() {
         <div className="modal-backdrop">
           <div className="modal installing" role="alertdialog" aria-label="Installing the update">
             <RefreshCw className="spin" size={22} />
-            <h2>Installing PDF Studio {update.version}…</h2>
+            <h2>Installing Editoria {update.version}…</h2>
             <p>This takes a moment. Please don’t turn off your computer.</p>
           </div>
         </div>

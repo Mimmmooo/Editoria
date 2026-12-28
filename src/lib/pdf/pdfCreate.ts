@@ -35,8 +35,8 @@ function checkCount(count: number) {
 export async function createBlankPdf(options: BlankPdfOptions): Promise<Uint8Array> {
   checkCount(options.pageCount);
   const document = await PDFDocument.create();
-  document.setProducer("PDF Studio");
-  document.setCreator("PDF Studio");
+  document.setProducer("Editoria");
+  document.setCreator("Editoria");
   const size = pageDimensions(options.pageSize, options.orientation);
   for (let page = 0; page < options.pageCount; page += 1) document.addPage(size);
   return document.save();
@@ -261,7 +261,7 @@ export async function stampPages(
     }
   }
 
-  document.setProducer("PDF Studio");
+  document.setProducer("Editoria");
   document.setModificationDate(new Date());
   return document.save();
 }

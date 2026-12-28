@@ -76,7 +76,7 @@ export const useUpdateStore = create<UpdateState>()((set, get) => ({
       set({
         // An update found earlier stays available when a later check fails.
         status: get().version ? before : "idle",
-        error: automatic ? "" : "PDF Studio couldn’t check for updates. Check your connection.",
+        error: automatic ? "" : "Editoria couldn’t check for updates. Check your connection.",
       });
     }
   },

@@ -1,4 +1,4 @@
-//! File access used by the PDF Studio frontend.
+//! File access used by the Editoria frontend.
 //!
 //! Everything here is plain `std` so it can be unit-tested without a window.
 

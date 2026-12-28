@@ -1,4 +1,4 @@
-import { officeConvert } from "../platform";
+import { isDesktop, officeConvert } from "../platform";
 import { blocksToDocx, blocksToOdt, blocksToPdf, docxToBlocks, textToBlocks } from "./basicOffice";
 import { baseName, extensionOf, inputKind, pageFileName } from "./formats";
 import type { FromPdfFormat } from "./formats";
@@ -36,14 +36,35 @@ export async function documentToPdf(bytes: Uint8Array, name: string): Promise<Ou
   return { name: `${baseName(name)}.pdf`, bytes: await officeConvert(bytes, name, "pdf") };
 }
 
-/** The text of a .docx or .txt file as a PDF, without LibreOffice. */
+/** Files the basic conversion to PDF reads, without LibreOffice. */
+export const BASIC_TO_PDF = ["docx", "txt", "pptx", "xlsx", "xlsm", "csv"];
+
+/**
+ * The words of a document as a PDF, without LibreOffice: text and Word files as paragraphs,
+ * presentations one page for each slide, spreadsheets as tables.
+ */
 export async function basicDocumentToPdf(bytes: Uint8Array, name: string): Promise<OutputFile> {
   const extension = extensionOf(name);
-  if (extension !== "docx" && extension !== "txt") {
-    throw new Error(`${name} needs LibreOffice to be converted.`);
+  if (!BASIC_TO_PDF.includes(extension)) {
+    throw new Error(
+      isDesktop()
+        ? `${name} needs LibreOffice to be converted.`
+        : `${name} can be converted in the Editoria desktop app.`,
+    );
+  }
+  const title = baseName(name);
+  if (extension === "pptx") {
+    const { pptxToBlocks } = await import("./basicSlides");
+    const { blocks, page } = await pptxToBlocks(bytes);
+    return { name: `${title}.pdf`, bytes: await blocksToPdf(blocks, title, page) };
+  }
+  if (extension === "xlsx" || extension === "xlsm" || extension === "csv") {
+    const { sheetToBlocks } = await import("./basicSheets");
+    const blocks = await sheetToBlocks(bytes, extension, title);
+    if (blocks.length === 0) throw new Error(`${name} has no values to convert.`);
+    return { name: `${title}.pdf`, bytes: await blocksToPdf(blocks, title) };
   }
   const blocks = extension === "docx" ? await docxToBlocks(bytes) : textToBlocks(bytes);
-  const title = baseName(name);
   return { name: `${title}.pdf`, bytes: await blocksToPdf(blocks, title) };
 }
 
@@ -133,6 +154,14 @@ export async function convertFromPdf(
         return [{ name: `${base}.${format}`, bytes: await fixPdfImport(document) }];
       }
     case "pptx":
+      if (options.basic) {
+        const pictures = await renderPagesToImages(bytes, "png", options.dpi, (done, total) =>
+          progress(`Rendering page ${done} of ${total}…`),
+        );
+        progress("Creating the presentation…");
+        const { picturesToPptx } = await import("./basicSlides");
+        return [{ name: `${base}.pptx`, bytes: await picturesToPptx(pictures, base) }];
+      }
       progress("Converting with LibreOffice…");
       return [
         {

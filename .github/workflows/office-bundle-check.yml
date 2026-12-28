@@ -49,8 +49,8 @@ jobs:
         run: |
           bundle="src-tauri/target/${{ matrix.target }}/release/bundle"
           rm -rf "$bundle/pkg"
-          scripts/make-pkg.sh "$bundle/macos/PDF Studio.app" src-tauri/libreoffice \
-            "${{ matrix.arch }}" "$bundle/pkg/PDF.Studio_check.pkg"
+          scripts/make-pkg.sh "$bundle/macos/Editoria.app" src-tauri/libreoffice \
+            "${{ matrix.arch }}" "$bundle/pkg/Editoria_check.pkg"
       - name: Check the installer and its LibreOffice
         shell: bash
         run: >-

@@ -3,11 +3,12 @@ import { isDesktop, openLinkInSystem, openWebLinkInSystem } from "./platform";
 
 /** Addresses the app can open. The desktop app has its own copy of them in links.rs. */
 export const LINKS = {
-  repository: "https://github.com/Mimmmooo/pdf-tools",
+  repository: "https://github.com/Mimmmooo/Editoria",
+  website: "https://editoria.pages.dev",
+  download: "https://github.com/Mimmmooo/Editoria/releases/latest",
   mim: "https://github.com/Mimmmooo",
   ayon: "https://github.com/hasiiib",
-  suggestion:
-    "mailto:hasiibur.rahmaan@gmail.com?subject=PDF%20Studio%3A%20suggestion%20or%20problem",
+  suggestion: "mailto:hasiibur.rahmaan@gmail.com?subject=Editoria%3A%20suggestion%20or%20problem",
   trimistra: "https://trimistra.pages.dev",
   "download-manager": "https://github.com/hasiiib/download-manager",
   "earbud-manager": "https://github.com/Mimmmooo/earbud-manager",

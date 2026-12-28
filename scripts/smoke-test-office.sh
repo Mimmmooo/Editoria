@@ -33,7 +33,7 @@ case "$platform" in
   macos-*)
     package="$(find "$bundle" -name '*.pkg' | head -n 1)"
     pkgutil --expand-full "$package" "$work/pkg"
-    part="app.pkg/Payload/Applications/PDF Studio.app/Contents/MacOS/pdf-studio"
+    part="app.pkg/Payload/Applications/Editoria.app/Contents/MacOS/pdf-studio"
     if [[ ! -x "$work/pkg/$part" ]]; then echo "The installer does not contain $part." >&2; exit 1; fi
     # The same place as office.rs looks in (SHARED_CONVERTER).
     soffice="$work/pkg/converter.pkg/Payload/Library/Application Support/PDF Studio/converter/LibreOffice.app/Contents/MacOS/soffice"
@@ -80,7 +80,7 @@ expect_file() {
 }
 
 mkdir -p "$work/out"
-printf 'PDF Studio smoke test\n' > "$work/check.txt"
+printf 'Editoria smoke test\n' > "$work/check.txt"
 printf 'Item,Qty\nPen,3\n' > "$work/table.csv"
 
 # Text to Word, Word to PDF (Writer).

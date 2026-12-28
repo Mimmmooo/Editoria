@@ -62,7 +62,7 @@ function IconPermission() {
       <span className="setting-text">
         <strong>App icon</strong>
         <span>
-          Now it takes the theme’s colours only while PDF Studio is open. Allow it once to keep them
+          Now it takes the theme’s colours only while Editoria is open. Allow it once to keep them
           in Finder, Launchpad and the Dock too.
         </span>
         {error && <span role="alert">{error}</span>}

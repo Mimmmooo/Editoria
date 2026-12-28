@@ -26,7 +26,7 @@ function copyMetadata(source: PDFDocument, output: PDFDocument): void {
   if (keywords) output.setKeywords([keywords]);
   if (creator) output.setCreator(creator);
   if (creationDate) output.setCreationDate(creationDate);
-  output.setProducer("PDF Studio");
+  output.setProducer("Editoria");
   output.setModificationDate(new Date());
 }
 

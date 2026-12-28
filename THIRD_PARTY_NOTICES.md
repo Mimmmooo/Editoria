@@ -1,10 +1,10 @@
 # Third-party notices
 
-PDF Studio is released under the [MIT License](LICENSE). It includes or is built with the open-source software below. Each project keeps its own copyright and license.
+Editoria is released under the [MIT License](LICENSE). It includes or is built with the open-source software below. Each project keeps its own copyright and license.
 
 ## Shipped inside the app
 
-| Project                                                                                                                                                          | What PDF Studio uses it for                                                                    | License                                                                                                            |
+| Project                                                                                                                                                          | What Editoria uses it for                                                                    | License                                                                                                            |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | [LibreOffice](https://www.libreoffice.org/)                                                                                                                      | Converting Word, PowerPoint, Excel and other documents to and from PDF                         | [MPL-2.0](https://www.mozilla.org/MPL/2.0/) (with parts under other open-source licenses)                          |
 | [pdf.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`)                                                                                                       | Showing PDF pages, text and search                                                             | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)                                                          |
@@ -40,7 +40,7 @@ PDF Studio is released under the [MIT License](LICENSE). It includes or is built
 
 ### Fonts
 
-PDF Studio includes 135 open-source font families (in the `fonts` folder of the app), from [Google Fonts](https://github.com/google/fonts) and, for Noto Sans Bengali, the [Noto project](https://notofonts.github.io/). Most are under the [SIL Open Font License 1.1](https://openfontlicense.org/); Permanent Marker, Roboto Slab, Satisfy and Special Elite are under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Each family's licence file is next to its fonts. They were converted to fixed styles (Regular, Bold, Italic, Bold Italic) and their hinting was removed.
+Editoria includes 135 open-source font families (in the `fonts` folder of the app, and of the website), from [Google Fonts](https://github.com/google/fonts) and, for Noto Sans Bengali, the [Noto project](https://notofonts.github.io/). Most are under the [SIL Open Font License 1.1](https://openfontlicense.org/); Permanent Marker, Roboto Slab, Satisfy and Special Elite are under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Each family's licence file is next to its fonts. They were converted to fixed styles (Regular, Bold, Italic, Bold Italic) and their hinting was removed.
 
 When you use a font, the letters you use are embedded into the PDF you save, as any app does when it prints to PDF. Fonts you add from Google Fonts are downloaded to your computer under their own open licences; the list of them is `src/lib/googleFonts.json`. The same goes for fonts installed on your computer.
 
@@ -61,9 +61,9 @@ The dictionary files as a whole are therefore available under [CC BY-SA 4.0](htt
 
 ### About LibreOffice
 
-The Mac installer of PDF Studio includes an unmodified official build of LibreOffice, and the app can download the same version on every system. It comes from [download.documentfoundation.org](https://download.documentfoundation.org/libreoffice/stable/) and checked against its published SHA-256.
+The Mac installer of Editoria includes an unmodified official build of LibreOffice, and the app can download the same version on every system. It comes from [download.documentfoundation.org](https://download.documentfoundation.org/libreoffice/stable/) and checked against its published SHA-256.
 
-LibreOffice's own license and credits files are included inside that copy (the `converter` folder in `/Library/Application Support/PDF Studio` or in the app's data folder). The complete source code of LibreOffice is available from [libreoffice.org](https://www.libreoffice.org/about-us/source-code/). LibreOffice is a trademark of The Document Foundation; PDF Studio is not affiliated with or endorsed by The Document Foundation.
+LibreOffice's own license and credits files are included inside that copy (the `converter` folder in `/Library/Application Support/PDF Studio` or in the app's data folder). The complete source code of LibreOffice is available from [libreoffice.org](https://www.libreoffice.org/about-us/source-code/). LibreOffice is a trademark of The Document Foundation; Editoria is not affiliated with or endorsed by The Document Foundation.
 
 ## Used only to build and test
 

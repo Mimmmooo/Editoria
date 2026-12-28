@@ -4,6 +4,12 @@ This file is shown in the app (the **?** button → **What's new**), in the upda
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
 
+## 0.30.2 (2026-12-28)
+
+- **Also by us**, under **About**, now lists Namao, the download manager for files, videos and
+  torrents (once called Download Manager), Trimistra, and Perikit, which sets up your keyboard,
+  mouse and laptop light, each with a line on what it does.
+
 ## 0.30.1 (2026-12-28)
 
 - **The website moved to editoriapdf.pages.dev.** The address named in 0.30.0 is not ours: open

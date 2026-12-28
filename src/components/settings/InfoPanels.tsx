@@ -75,11 +75,11 @@ export function ShortcutsPanel() {
   );
 }
 
-/** Other projects of the two authors that people can try. */
-const OTHER_APPS: Array<{ link: LinkName; name: string; hint: string }> = [
-  { link: "trimistra", name: "Trimistra", hint: "Plan your UIU trimester: exams, routines, fees" },
-  { link: "download-manager", name: "Download Manager", hint: "For Ubuntu, early preview" },
-  { link: "earbud-manager", name: "Earbud Manager", hint: "CMF Buds on Ubuntu" },
+/** Other projects of the two authors that people can try, each with what it does. */
+const OTHER_APPS: Array<{ link: LinkName; name: string; does: string }> = [
+  { link: "namao", name: "Namao", does: "Downloads files, videos and torrents, fast" },
+  { link: "trimistra", name: "Trimistra", does: "Plans your UIU trimester: exams, routines, fees" },
+  { link: "perikit", name: "Perikit", does: "Sets up your keyboard, mouse and laptop light" },
 ];
 
 export function AboutPanel() {
@@ -155,14 +155,19 @@ export function AboutPanel() {
           Suggest / Report
         </button>
       </div>
-      <p className="about-apps">
-        <span>Also by us:</span>
-        {OTHER_APPS.map(({ link, name, hint }) => (
-          <button key={link} className="link-button" data-tip={hint} onClick={() => openLink(link)}>
-            {name}
-          </button>
-        ))}
-      </p>
+      <div className="about-apps">
+        <strong>Also by us</strong>
+        <ul>
+          {OTHER_APPS.map(({ link, name, does }) => (
+            <li key={link}>
+              <button className="link-button" onClick={() => openLink(link)}>
+                {name}
+              </button>
+              <span>{does}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
       <p>
         Released under the MIT License. Built with LibreOffice, pdf.js, pdf-lib, Tauri, React and
         other open-source projects.

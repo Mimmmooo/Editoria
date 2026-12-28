@@ -4,7 +4,7 @@ import { isDesktop, openLinkInSystem, openWebLinkInSystem } from "./platform";
 /** Addresses the app can open. The desktop app has its own copy of them in links.rs. */
 export const LINKS = {
   repository: "https://github.com/Mimmmooo/Editoria",
-  website: "https://editoria.pages.dev",
+  website: "https://editoriapdf.pages.dev",
   download: "https://github.com/Mimmmooo/Editoria/releases/latest",
   mim: "https://github.com/Mimmmooo",
   ayon: "https://github.com/hasiiib",

@@ -4,6 +4,12 @@ This file is shown in the app (the **?** button → **What's new**), in the upda
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
 
+## 0.30.1 (2026-12-28)
+
+- **The website moved to editoriapdf.pages.dev.** The address named in 0.30.0 is not ours: open
+  Editoria in your browser at **editoriapdf.pages.dev**. **Open website** under **About** goes
+  there now.
+
 ## 0.30.0 (2026-12-28)
 
 - **PDF Studio is now Editoria.** A new name for the same app. Updating keeps your settings,

@@ -52,7 +52,7 @@ A dot on a tab means the document has changes you haven't exported. Click the **
 
 ## The website
 
-Editoria also works in a web browser, at **[editoria.pages.dev](https://editoria.pages.dev)**, on any computer, without installing anything. It is the same app, updated together with the desktop version: reload the page to get the newest one. Your files are not uploaded: the website opens and changes them in your browser.
+Editoria also works in a web browser, at **[editoriapdf.pages.dev](https://editoriapdf.pages.dev)**, on any computer, without installing anything. It is the same app, updated together with the desktop version: reload the page to get the newest one. Your files are not uploaded: the website opens and changes them in your browser.
 
 Almost everything works the same. The differences:
 

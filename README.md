@@ -9,7 +9,7 @@ Read, edit, scan, compress, organize, create and convert PDFs, on your own compu
 
 বাংলা ও ইংরেজি লেখা পড়তে, খুঁজতে ও বদলাতে পারে এমন ফ্রি পিডিএফ অ্যাপ, কম্পিউটারে বা ব্রাউজারে। কোনো ফাইল আপলোড হয় না।
 
-[![Open in your browser](https://img.shields.io/badge/Open-in%20your%20browser-0ea5e9?style=for-the-badge)](https://editoria.pages.dev)
+[![Open in your browser](https://img.shields.io/badge/Open-in%20your%20browser-0ea5e9?style=for-the-badge)](https://editoriapdf.pages.dev)
 [![Download for Windows](https://img.shields.io/badge/Download-Windows-5b5bf0?style=for-the-badge)](https://github.com/Mimmmooo/Editoria/releases/latest)
 [![Download for Mac](https://img.shields.io/badge/Download-Mac-5b5bf0?style=for-the-badge)](https://github.com/Mimmmooo/Editoria/releases/latest)
 [![Download for Linux](https://img.shields.io/badge/Download-Linux-5b5bf0?style=for-the-badge)](https://github.com/Mimmmooo/Editoria/releases/latest)
@@ -17,7 +17,7 @@ Read, edit, scan, compress, organize, create and convert PDFs, on your own compu
 [![Latest version](https://img.shields.io/github/v/release/Mimmmooo/Editoria?label=version&color=171933)](https://github.com/Mimmmooo/Editoria/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8b5cf6)](LICENSE)
 
-[Website](https://editoria.pages.dev) · [Install](#install) · [First steps](#first-steps) · [User manual](docs/USER_MANUAL.md) · [Report a problem](https://github.com/Mimmmooo/Editoria/issues)
+[Website](https://editoriapdf.pages.dev) · [Install](#install) · [First steps](#first-steps) · [User manual](docs/USER_MANUAL.md) · [Report a problem](https://github.com/Mimmmooo/Editoria/issues)
 
 <img src="docs/screenshots/edit.webp" alt="Editoria editing a report: a highlighted sentence, an underline, a circled number and an equation" width="860">
 
@@ -42,7 +42,7 @@ Your files never leave your device: no account, no uploads. There are 11 themes,
 
 ## Use it in your browser
 
-Open **[editoria.pages.dev](https://editoria.pages.dev)**: nothing to install, on any computer. It is the same app, built from this repository with every update, and it works on your files inside the browser without uploading them.
+Open **[editoriapdf.pages.dev](https://editoriapdf.pages.dev)**: nothing to install, on any computer. It is the same app, built from this repository with every update, and it works on your files inside the browser without uploading them.
 
 | | Website | Desktop app |
 |---|---|---|

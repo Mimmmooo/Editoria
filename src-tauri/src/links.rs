@@ -6,7 +6,7 @@ use crate::system;
 /// The app's own links. The page can pick one, not make one up.
 const LINKS: &[(&str, &str)] = &[
     ("repository", "https://github.com/Mimmmooo/Editoria"),
-    ("website", "https://editoria.pages.dev"),
+    ("website", "https://editoriapdf.pages.dev"),
     (
         "download",
         "https://github.com/Mimmmooo/Editoria/releases/latest",

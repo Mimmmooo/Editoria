@@ -40,4 +40,4 @@ rm -f /tmp/editoria.deb
 
 Then open **Editoria** from the Start menu, Applications or your apps. A copy installed as PDF Studio (up to version 0.29) is replaced, and keeps your settings.
 
-No installing at all? Use Editoria in your browser at [editoria.pages.dev](https://editoria.pages.dev).
+No installing at all? Use Editoria in your browser at [editoriapdf.pages.dev](https://editoriapdf.pages.dev).

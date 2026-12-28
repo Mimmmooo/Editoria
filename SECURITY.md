@@ -16,7 +16,7 @@ version of Editoria. You will get an answer as soon as possible.
   when you choose to install it, and downloading a font from Google Fonts when you click **Add**
   next to its name. It sends nothing about you or your files (the server sees your IP address, as
   with any download, and Google the name of the font). Turn the update check off under **?** → **Check for updates** → **Off**.
-- The website, [editoria.pages.dev](https://editoria.pages.dev), is the same app served as plain
+- The website, [editoriapdf.pages.dev](https://editoriapdf.pages.dev), is the same app served as plain
   files by Cloudflare Pages. It opens, changes and converts your files inside your browser and
   never sends them anywhere. Like any website, Cloudflare sees the requests for the app's own
   files, the fonts, dictionary and text-reading data it downloads when it needs them.

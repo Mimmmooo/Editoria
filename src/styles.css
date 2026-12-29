@@ -247,6 +247,8 @@ footer {
 
 .app {
   height: 100vh;
+  /* On a phone, the height that the browser's own bars leave. */
+  height: 100dvh;
 }
 
 .viewer {
@@ -422,6 +424,8 @@ footer {
   overflow: auto;
   padding: 16px 0 40px;
   background: #e9edf3;
+  /* Two fingers zoom the pages, not the whole window. */
+  touch-action: pan-x pan-y;
 }
 
 .dark .page-scroller {
@@ -698,6 +702,14 @@ footer {
   -webkit-user-select: none;
 }
 
+/* A finger scrolls the pages, and picks one up when it is held on it. */
+@media (pointer: coarse) {
+  .organize-tile {
+    touch-action: pan-x pan-y;
+    -webkit-touch-callout: none;
+  }
+}
+
 .organize-grid.is-dragging {
   cursor: grabbing;
 }
@@ -950,6 +962,19 @@ footer {
   pointer-events: none;
 }
 
+/* While text is marked, a finger selects it; two fingers move the pages. */
+.is-marking .textLayer {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* A finger scrolls the page, unless it took hold of an item; text and notes go where it taps. */
+.annotation-layer.tool-select,
+.annotation-layer.tool-text,
+.annotation-layer.tool-note {
+  touch-action: pan-x pan-y;
+}
+
 .annotation-layer.tool-select {
   cursor: default;
 }
@@ -1060,6 +1085,13 @@ footer {
 
 .ann-handle-area {
   fill: transparent;
+}
+
+/* A finger needs more room than a mouse to take hold of a handle. */
+@media (pointer: coarse) {
+  .ann-handle-area {
+    r: 20px;
+  }
 }
 
 /* Cropping a picture: what will be cut away is shaded; the frame is dragged by its sides or whole. */
@@ -5187,4 +5219,147 @@ footer {
 .dictionary-body .dictionary-note {
   color: var(--ink-soft);
   font-size: 12.5px;
+}
+
+/* ---------- Phones, tablets and narrow windows ---------- */
+
+/* Narrower than the app's window can be: the viewer's bar scrolls sideways instead of running off
+   the screen. */
+@media (max-width: 899px) {
+  .viewer-toolbar {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .viewer-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .viewer-toolbar > * {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header,
+  .dark .app-header {
+    gap: 8px;
+    height: 54px;
+    padding: 0 10px;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
+  .viewer-toolbar {
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .edit-toolbar {
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  /* The hint takes a line of its own here; the tips of the buttons say the same. */
+  .edit-hint {
+    display: none;
+  }
+
+  .ribbon-panel {
+    max-width: calc(100vw - 24px);
+  }
+
+  /* The ribbon wraps here: a divider would take a line of its own. */
+  .edit-toolbar .format-divider {
+    display: none;
+  }
+
+  /* The first line holds Insert, the tools and the button that hides the ribbon; what the chosen
+     item or tool offers comes on the lines under it. */
+  .edit-toolbar > * {
+    order: 2;
+  }
+
+  .edit-toolbar > .insert-button,
+  .edit-toolbar > .edit-tools {
+    order: 0;
+  }
+
+  .edit-toolbar > .ribbon-toggle {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .insert-button {
+    gap: 4px;
+    padding: 0 6px 0 8px;
+  }
+
+  /* Insert shows its icon only; its name is still read out. */
+  .insert-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The sidebar opens over the page, which keeps its width. */
+  .viewer-sidebar,
+  .dark .viewer-sidebar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: min(240px, 78vw);
+    background: var(--surface);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .view-dock {
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  /* Settings: the sections in a row that scrolls sideways, above the whole width for the page. */
+  .modal.settings {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    height: min(600px, calc(100dvh - 20px));
+  }
+
+  .settings-nav {
+    flex-direction: row;
+    padding: 8px;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--mist);
+    scrollbar-width: none;
+  }
+
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-nav button {
+    flex-shrink: 0;
+    padding: 7px 10px;
+  }
+
+  .settings-heading,
+  .dark .settings-heading {
+    padding: 12px 10px 8px 16px;
+  }
+
+  .settings-body {
+    padding: 0 16px 16px;
+  }
 }

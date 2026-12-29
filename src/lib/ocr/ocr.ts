@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import type { ImageLike, Worker as Recognizer } from "tesseract.js";
 import simdCore from "tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url";
 import plainCore from "tesseract.js-core/tesseract-core-lstm.wasm.js?url";
@@ -20,6 +21,7 @@ import { IDENTITY, imageBoxes } from "../convert/pageShapes";
 import { sampleTextColors } from "../pageColors";
 import { pdfjsLib } from "../pdfjs";
 import { BENGALI } from "../scripts";
+import { isTouch } from "../screen";
 import type { PDFPageProxy } from "../pdfjs";
 import {
   banglaShare,
@@ -113,7 +115,24 @@ async function setUp(recognizer: Recognizer, layout: Layout) {
   });
 }
 
+/**
+ * The first engine while it starts. On the website the others wait for it: engines that start
+ * together would each download the same language data, which then comes from the browser's cache.
+ */
+let firstEngine: Promise<unknown> | undefined;
+
 async function createEngine(): Promise<Engine> {
+  if (isTauri()) return startEngine();
+  const first = firstEngine;
+  if (first) await first;
+  const started = startEngine();
+  firstEngine ??= started.catch(() => {
+    firstEngine = undefined;
+  });
+  return started;
+}
+
+async function startEngine(): Promise<Engine> {
   const { createWorker, OEM } = (await import("tesseract.js")).default;
   const recognizer = await createWorker("ben+eng", OEM.LSTM_ONLY, {
     workerPath: absolute(workerPath),
@@ -139,8 +158,13 @@ async function speak(engine: Engine, languages: Languages, layout: Layout): Prom
   return engine.recognizer;
 }
 
-/** Engines at work. Each takes about 150 MB, so there are few, and they stop when idle. */
-const LIMIT = Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+/**
+ * Engines at work. Each takes about 150 MB, so there are few, and they stop when idle. A phone or
+ * tablet gives a page in the browser too little memory for more than one.
+ */
+const LIMIT = isTouch()
+  ? 1
+  : Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
 const IDLE_MS = 60_000;
 const idle: Engine[] = [];
 const waiting: Array<() => void> = [];

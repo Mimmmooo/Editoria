@@ -52,7 +52,7 @@ A dot on a tab means the document has changes you haven't exported. Click the **
 
 ## The website
 
-Editoria also works in a web browser, at **[editoriapdf.pages.dev](https://editoriapdf.pages.dev)**, on any computer, without installing anything. It is the same app, updated together with the desktop version: reload the page to get the newest one. Your files are not uploaded: the website opens and changes them in your browser.
+Editoria also works in a web browser, at **[editoriapdf.pages.dev](https://editoriapdf.pages.dev)**, on any computer, phone or tablet, without installing anything. It is the same app, updated together with the desktop version: reload the page to get the newest one. Your files are not uploaded: the website opens and changes them in your browser.
 
 Almost everything works the same. The differences:
 
@@ -61,6 +61,15 @@ Almost everything works the same. The differences:
 - **Converting.** Word, PowerPoint and Excel files use the [basic conversions](#without-libreoffice). The desktop app keeps fonts, pictures and layout, with LibreOffice.
 - **Dictionary, text in pictures and themes** work as in the desktop app. They download what they need the first time, so the first look-up or reading takes a moment longer. Reading text in pictures downloads about 43 MB once, and 23 MB more for the first page in Bangla.
 - **Updates, the app icon and Open with** belong to the desktop app. **?** → **Get the desktop app** leads to the download.
+
+### On a phone or tablet
+
+The website fits small screens. A PDF opens fitted to the width of the screen, and the sidebar with the pages opens over the page with the **sidebar** button; choosing a page closes it again. Bars that do not fit scroll sideways: swipe them to reach the rest of the buttons.
+
+- **One finger** scrolls the pages. In **Edit**, with **Select and move**, a tap chooses the text, picture or drawing under it, and a chosen item moves with your finger; a tap on the empty page chooses nothing. Double-tap text to change it. With **Text box** and **Sticky note**, a tap adds one where it lands. With **Highlight**, **Underline** and **Strikethrough**, draw your finger over the text to mark it. With the **Pen**, the **Eraser** and the shapes, one finger draws.
+- **Two fingers** move the pages with every tool, and zoom them when you spread or pinch them. A line that one finger had begun is let go of when the second one touches.
+- **Organize pages:** tap a page to choose it; touch and hold a page until it lifts, then move it to its new place.
+- **Hold a button** to see its name.
 
 ---
 

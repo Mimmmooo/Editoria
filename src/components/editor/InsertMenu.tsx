@@ -43,7 +43,8 @@ export default function InsertMenu({
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className={`insert-button${current ? " is-active" : ""}`}>
-        <Icon size={16} /> {current?.label ?? "Insert"} <ChevronDown size={14} />
+        <Icon size={16} /> <span className="insert-label">{current?.label ?? "Insert"}</span>{" "}
+        <ChevronDown size={14} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

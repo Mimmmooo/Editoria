@@ -5,6 +5,9 @@ import { shortcutLabel, tipFor, tipLeft } from "../lib/hoverTips";
 const SHOW_DELAY = 350;
 /** Once one tip is showing, moving to the next control shows its tip at once. */
 const WARM_WINDOW = 600;
+/** How long a finger holds a control before its name shows, and how long it stays after. */
+const HOLD_DELAY = 450;
+const SHOWN_AFTER_HOLD = 1500;
 
 interface Tip {
   text: string;
@@ -42,13 +45,13 @@ export default function HoverTips() {
       setTip(null);
     };
 
-    const show = (element: Element, text: string) => {
+    const show = (element: Element, text: string, withShortcut = true) => {
       const rect = element.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) return;
       const above = rect.bottom + 40 > window.innerHeight;
       setTip({
         text,
-        shortcut: element.getAttribute("data-shortcut") ?? undefined,
+        shortcut: (withShortcut && element.getAttribute("data-shortcut")) || undefined,
         center: rect.left + rect.width / 2,
         top: above ? rect.top - 8 : rect.bottom + 8,
         above,
@@ -94,9 +97,55 @@ export default function HoverTips() {
       }
     };
 
+    // On a phone or tablet a finger held on a control shows its name, and letting go then does
+    // not press it.
+    let held: { x: number; y: number } | null = null;
+    let shownByHold = false;
+    const onPress = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") return;
+      shownByHold = false;
+      const found = tipFor(event.target);
+      // Holding some controls does something of its own, as picking up a page to move it.
+      if (!found || found.element.closest("[data-holds]")) return;
+      held = { x: event.clientX, y: event.clientY };
+      current.current = found.element;
+      timer.current = window.setTimeout(() => {
+        if (current.current !== found.element || !found.element.isConnected) return;
+        show(found.element, found.text, false);
+        shownByHold = true;
+      }, HOLD_DELAY);
+    };
+    const onHoldMove = (event: PointerEvent) => {
+      if (!held || event.pointerType !== "touch") return;
+      if (Math.hypot(event.clientX - held.x, event.clientY - held.y) < 10) return;
+      held = null;
+      if (!shownByHold) hide();
+    };
+    const onRelease = (event: PointerEvent) => {
+      if (!held || event.pointerType !== "touch") return;
+      held = null;
+      if (shownByHold) timer.current = window.setTimeout(hide, SHOWN_AFTER_HOLD);
+      else hide();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!shownByHold) return;
+      shownByHold = false;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const onMenu = (event: Event) => {
+      if (held || shownByHold) event.preventDefault();
+    };
+
     document.addEventListener("pointerover", onOver, true);
     document.addEventListener("pointerout", onOut, true);
     document.addEventListener("pointerdown", hide, true);
+    document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("pointermove", onHoldMove, true);
+    document.addEventListener("pointerup", onRelease, true);
+    document.addEventListener("pointercancel", onRelease, true);
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("contextmenu", onMenu, true);
     document.addEventListener("focusin", onFocus, true);
     document.addEventListener("focusout", hide, true);
     document.addEventListener("keydown", hide, true);
@@ -107,6 +156,12 @@ export default function HoverTips() {
       document.removeEventListener("pointerover", onOver, true);
       document.removeEventListener("pointerout", onOut, true);
       document.removeEventListener("pointerdown", hide, true);
+      document.removeEventListener("pointerdown", onPress, true);
+      document.removeEventListener("pointermove", onHoldMove, true);
+      document.removeEventListener("pointerup", onRelease, true);
+      document.removeEventListener("pointercancel", onRelease, true);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("contextmenu", onMenu, true);
       document.removeEventListener("focusin", onFocus, true);
       document.removeEventListener("focusout", hide, true);
       document.removeEventListener("keydown", hide, true);

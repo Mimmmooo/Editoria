@@ -2,7 +2,9 @@ import { useState } from "react";
 import type { DragEvent } from "react";
 import { ArrowRightLeft, FilePen, FilePlus2, FileText, FolderOpen, X } from "lucide-react";
 import { stepTime } from "../lib/editHistory";
+import { isDesktop } from "../lib/platform";
 import { describeRecent } from "../lib/recentFiles";
+import { isTouch } from "../lib/screen";
 import { deleteWork, openWork } from "../lib/work/keeper";
 import { useDocumentStore } from "../store/documentStore";
 import { usePreferencesStore } from "../store/preferencesStore";
@@ -148,8 +150,19 @@ export default function HomeScreen({
       onDrop={handleDrop}
     >
       <PageStack />
-      <h1>{isDragging ? "Drop to open" : "Drop a PDF anywhere"}</h1>
-      <p>Read, mark up, create and convert PDFs. Everything happens on this computer.</p>
+      <h1>
+        {isDragging
+          ? "Drop to open"
+          : isTouch() && !isDesktop()
+            ? "Open a PDF to start"
+            : "Drop a PDF anywhere"}
+      </h1>
+      <p>
+        Read, mark up, create and convert PDFs.{" "}
+        {isDesktop()
+          ? "Everything happens on this computer."
+          : "Everything happens in your browser, on this device."}
+      </p>
       <div className="home-actions">
         <button className="primary-button" onClick={onOpen} disabled={busy}>
           <FolderOpen size={17} /> {busy ? "Opening…" : "Open PDF"}

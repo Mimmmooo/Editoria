@@ -12,6 +12,7 @@ import {
 import { shortcutLabel } from "../lib/hoverTips";
 import { openLink } from "../lib/links";
 import { isDesktop } from "../lib/platform";
+import { isTouchWebsite } from "../lib/screen";
 import type { SettingsSection } from "./settings/sections";
 
 interface HelpMenuProps {
@@ -39,7 +40,7 @@ export default function HelpMenu({ updateVersion, onOpenSettings, onCheckUpdates
           </DropdownMenu.Item>
           <DropdownMenu.Item className="menu-item" onSelect={() => onOpenSettings("preferences")}>
             <SlidersHorizontal size={16} /> Preferences
-            <kbd>{shortcutLabel("Mod+,")}</kbd>
+            {!isTouchWebsite() && <kbd>{shortcutLabel("Mod+,")}</kbd>}
           </DropdownMenu.Item>
           {isDesktop() ? (
             <DropdownMenu.Item className="menu-item" onSelect={onCheckUpdates}>
@@ -55,9 +56,11 @@ export default function HelpMenu({ updateVersion, onOpenSettings, onCheckUpdates
           <DropdownMenu.Item className="menu-item" onSelect={() => onOpenSettings("whats-new")}>
             <Sparkles size={16} /> What’s new
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="menu-item" onSelect={() => onOpenSettings("shortcuts")}>
-            <Keyboard size={16} /> Keyboard shortcuts
-          </DropdownMenu.Item>
+          {!isTouchWebsite() && (
+            <DropdownMenu.Item className="menu-item" onSelect={() => onOpenSettings("shortcuts")}>
+              <Keyboard size={16} /> Keyboard shortcuts
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Item className="menu-item" onSelect={() => onOpenSettings("about")}>
             <Info size={16} /> About Editoria
           </DropdownMenu.Item>

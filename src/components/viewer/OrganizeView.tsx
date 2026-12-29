@@ -24,6 +24,7 @@ import { runPdfOperation } from "../../lib/pdfOperationsClient";
 import type { PDFDocumentProxy } from "../../lib/pdfjs";
 import { isDesktop, pickPdfPaths, readBrowserFile, readPdfPath } from "../../lib/platform";
 import { formatPageRanges } from "../../lib/pdf/pdfPageRanges";
+import { isTouch } from "../../lib/screen";
 import type { PdfDocumentEntry } from "../../store/documentStore";
 
 type Actions = ReturnType<typeof useDocumentActions>;
@@ -34,6 +35,9 @@ interface OrganizeViewProps {
   actions: Actions;
   aspectRatio: number;
 }
+
+/** How long a finger is held on a page before it is picked up to be moved. */
+const HOLD_MS = 400;
 
 const pagesLabel = (pages: number[]) =>
   `${pages.length === 1 ? "Page" : "Pages"} ${formatPageRanges(pages)}`;
@@ -53,7 +57,15 @@ export default function OrganizeView({ pdf, doc, actions, aspectRatio }: Organiz
     pageCount > 1 ? `1-${half}; ${half + 1}-${pageCount}` : "1",
   );
   /** Pointer drag in progress: the page being dragged and where it started. */
-  const drag = useRef<{ page: number; x: number; y: number; active: boolean } | null>(null);
+  const drag = useRef<{
+    page: number;
+    x: number;
+    y: number;
+    active: boolean;
+    /** A finger, which scrolls the pages unless it is held on one first. */
+    touch: boolean;
+  } | null>(null);
+  const holdTimer = useRef<number | undefined>(undefined);
   const suppressClick = useRef(false);
 
   const selection = [...selected].filter((page) => page <= pageCount).sort((a, b) => a - b);
@@ -181,6 +193,13 @@ export default function OrganizeView({ pdf, doc, actions, aspectRatio }: Organiz
     const onMove = (event: PointerEvent) => {
       const current = drag.current;
       if (!current) return;
+      if (current.touch && !current.active) {
+        // The finger moved before the page was picked up: it scrolls.
+        if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < 10) return;
+        window.clearTimeout(holdTimer.current);
+        drag.current = null;
+        return;
+      }
       if (!current.active) {
         if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < 6) return;
         current.active = true;
@@ -189,6 +208,7 @@ export default function OrganizeView({ pdf, doc, actions, aspectRatio }: Organiz
       setDropTarget(clampTarget(targetAt(event.clientX, event.clientY)));
     };
     const onUp = (event: PointerEvent) => {
+      window.clearTimeout(holdTimer.current);
       const current = drag.current;
       drag.current = null;
       if (!current?.active) return;
@@ -199,15 +219,24 @@ export default function OrganizeView({ pdf, doc, actions, aspectRatio }: Organiz
       if (target !== null) finishDrag.current(current.page, target);
     };
     const onCancel = () => {
+      window.clearTimeout(holdTimer.current);
       drag.current = null;
       setDragging(null);
       setDropTarget(null);
     };
 
+    // A page picked up by a finger moves with it, instead of the pages scrolling.
+    const onTouchMove = (event: TouchEvent) => {
+      if (drag.current?.active && event.cancelable) event.preventDefault();
+    };
+
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
     return () => {
+      window.clearTimeout(holdTimer.current);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
@@ -216,7 +245,19 @@ export default function OrganizeView({ pdf, doc, actions, aspectRatio }: Organiz
 
   const startDrag = (page: number, event: ReactPointerEvent) => {
     if (event.button !== 0 || actions.busy) return;
-    drag.current = { page, x: event.clientX, y: event.clientY, active: false };
+    const touch = event.pointerType === "touch";
+    drag.current = { page, x: event.clientX, y: event.clientY, active: false, touch };
+    if (touch) {
+      // Held still for a moment, the page is picked up.
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = window.setTimeout(() => {
+        const current = drag.current;
+        if (current?.page !== page || !current.touch) return;
+        current.active = true;
+        setDragging(page);
+        navigator.vibrate?.(10);
+      }, HOLD_MS);
+    }
   };
 
   const pages = Array.from({ length: pageCount }, (_, index) => index + 1);
@@ -339,8 +380,9 @@ export default function OrganizeView({ pdf, doc, actions, aspectRatio }: Organiz
       )}
 
       <p className="organize-hint">
-        Click to select, Shift-click to select a range, drag to reorder. Changes can be undone with
-        Ctrl+Z. Your PDF file changes only when you export.
+        {isTouch()
+          ? "Tap to select pages. Touch and hold a page, then move it to reorder. Your PDF file changes only when you export."
+          : "Click to select, Shift-click to select a range, drag to reorder. Changes can be undone with Ctrl+Z. Your PDF file changes only when you export."}
       </p>
 
       <div className={`organize-grid${dragging !== null ? " is-dragging" : ""}`}>
@@ -411,7 +453,12 @@ function OrganizeTile({
       aria-pressed={selected}
       aria-label={`Page ${pageNumber}`}
       data-organize-page={pageNumber}
+      data-holds=""
       onClick={(event) => onToggle(pageNumber, event.shiftKey)}
+      // A finger held on a page picks it up; the browser's menu would come up instead.
+      onContextMenu={(event) => {
+        if ((event.nativeEvent as PointerEvent).pointerType === "touch") event.preventDefault();
+      }}
       onPointerDown={onPointerDown}
       onDragStart={(event) => event.preventDefault()}
     >

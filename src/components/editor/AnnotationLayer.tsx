@@ -97,6 +97,7 @@ import type { PageViewport } from "../viewer/PageView";
 import { NoteEditor, NoteIcon, NotePreview } from "./NoteCard";
 import { applyTextCase, MARKUP_TOOLS, styleFromText, textChanges } from "./tools";
 import type { EditTool, TextCase, ToolStyle } from "./tools";
+import { fingersDown } from "../../lib/touches";
 
 /** A formatting change made in the toolbar; `seq` tells repeated identical changes apart. */
 export interface StyleChange {
@@ -391,6 +392,8 @@ const NUDGE_PAUSE = 450;
 const SIZE_STEP = 1.1;
 /** Sides of a chosen item shorter than this, in pixels, have no handle of their own. */
 const SIDE_HANDLES_FROM = 64;
+/** Tools that add something where a finger taps, so that a finger may scroll with them too. */
+const PLACED_BY_TAP: ReadonlySet<EditTool> = new Set<EditTool>(["text", "note"]);
 /** Height of the buttons of the small toolbar of what is chosen, in pixels. */
 const ACTION_SIZE = 28;
 
@@ -504,6 +507,10 @@ export default function AnnotationLayer({
   /** Lines of text that cannot be seen: they lie under the cover of an edit that was saved. */
   const hiddenRuns = useRef(new WeakSet<TextRun>());
   const drag = useRef<Drag | null>(null);
+  /** What a finger pressed, chosen when it is lifted without scrolling ("" for nothing). */
+  const tapped = useRef<string | null>(null);
+  /** The finger that pressed with the text or note tool, until it is lifted. */
+  const pressed = useRef<number | null>(null);
   const [draft, setDraft] = useState<Annotation | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [textRuns, setTextRuns] = useState<TextRun[] | null>(null);
@@ -629,6 +636,26 @@ export default function AnnotationLayer({
 
   // Pictures and drawings, and what earlier edits have covered.
   const selects = !readOnly && tool === "select";
+
+  // A finger on an item or on one of its handles moves it; anywhere else the page scrolls, as the
+  // style lets it. The press came first, so what it took hold of is known by now.
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!layer || !selects) return;
+    let holding = false;
+    const onTouchStart = (event: TouchEvent) => {
+      holding = event.touches.length === 1 && drag.current !== null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (holding && event.cancelable) event.preventDefault();
+    };
+    layer.addEventListener("touchstart", onTouchStart, { passive: true });
+    layer.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => {
+      layer.removeEventListener("touchstart", onTouchStart);
+      layer.removeEventListener("touchmove", onTouchMove);
+    };
+  }, [selects]);
   /** The eraser takes away pixels of pictures the user placed in the page, so it needs those. */
   const erases = !readOnly && tool === "eraser";
   const layered = selects || (!readOnly && tool === "editText");
@@ -1872,6 +1899,12 @@ export default function AnnotationLayer({
       hitTest(annotations, pageNumber, point, tolerance)?.id ??
       itemAt(items, point, tolerance, layers)?.id ??
       null;
+    if (event.pointerType === "touch" && !(id && selectedHere.includes(id))) {
+      // A finger scrolls the page, which is mostly text and pictures that can be chosen; lifted
+      // without scrolling, it chooses what is under it, or nothing. A chosen item is then moved.
+      tapped.current = id ?? "";
+      return;
+    }
     const adding = event.shiftKey || event.ctrlKey || event.metaKey;
     if (id && adding) {
       onSelect(
@@ -1894,7 +1927,32 @@ export default function AnnotationLayer({
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
+  /** A second finger moves or zooms the pages: what the first one began is let go of. */
+  const letGo = () => {
+    tapped.current = null;
+    pressed.current = null;
+    const current = drag.current;
+    if (!current) return;
+    if (current.mode === "draw" || current.mode === "marquee") {
+      drag.current = null;
+      setDraft(null);
+      setMarquee(null);
+      return;
+    }
+    // A move, a resize or what was erased is kept.
+    onPointerUp();
+  };
+
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch" && fingersDown() > 1) {
+      letGo();
+      return;
+    }
+    if (event.pointerType === "touch" && PLACED_BY_TAP.has(tool) && event.type === "pointerdown") {
+      // A finger scrolls the page; text or a note is added where it is lifted without scrolling.
+      pressed.current = event.pointerId;
+      return;
+    }
     const after = choosingAfter.current;
     choosingAfter.current = false;
     if (event.button !== 0 || (editing && !after) || readOnly) return;
@@ -2052,6 +2110,10 @@ export default function AnnotationLayer({
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch" && fingersDown() > 1) {
+      letGo();
+      return;
+    }
     const current = drag.current;
     if (tool === "eraser") setEraserAt(toPdf(event));
     if (!current) {
@@ -2164,6 +2226,12 @@ export default function AnnotationLayer({
   };
 
   const onPointerUp = () => {
+    const tap = tapped.current;
+    tapped.current = null;
+    if (tap !== null) {
+      onSelect(tap ? [tap] : []);
+      return;
+    }
     const current = drag.current;
     drag.current = null;
     if (current?.mode === "crop") return;
@@ -2905,8 +2973,21 @@ export default function AnnotationLayer({
       className={`annotation-layer${readOnly ? "" : ` tool-${tool}`}${passThrough ? " is-passthrough" : ""}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerUp={(event) => {
+        if (pressed.current === event.pointerId) {
+          pressed.current = null;
+          // The tap adds the text or the note, as a click would.
+          onPointerDown(event);
+          return;
+        }
+        onPointerUp();
+      }}
+      onPointerCancel={() => {
+        // The finger scrolled the page.
+        tapped.current = null;
+        pressed.current = null;
+        onPointerUp();
+      }}
       onPointerLeave={() => {
         setEraserAt(null);
         setHoverId(null);

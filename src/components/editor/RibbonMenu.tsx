@@ -51,7 +51,9 @@ export default function RibbonMenu({
     const panel = panelRef.current;
     if (!open || !panel) return;
     const { left, right } = panel.getBoundingClientRect();
-    const shift = Math.max(12 - left, Math.min(0, window.innerWidth - 12 - right));
+    // The page's width: on a phone the window grows with whatever runs off the screen.
+    const width = document.documentElement.clientWidth;
+    const shift = Math.max(12 - left, Math.min(0, width - 12 - right));
     if (shift) panel.style.marginLeft = `${shift}px`;
   }, [open]);
 

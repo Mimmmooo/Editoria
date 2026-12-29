@@ -42,7 +42,7 @@ Your files never leave your device: no account, no uploads. There are 11 themes,
 
 ## Use it in your browser
 
-Open **[editoriapdf.pages.dev](https://editoriapdf.pages.dev)**: nothing to install, on any computer. It is the same app, built from this repository with every update, and it works on your files inside the browser without uploading them.
+Open **[editoriapdf.pages.dev](https://editoriapdf.pages.dev)**: nothing to install, on any computer, phone or tablet. It is the same app, built from this repository with every update, and it works on your files inside the browser without uploading them.
 
 | | Website | Desktop app |
 |---|---|---|
@@ -52,6 +52,7 @@ Open **[editoriapdf.pages.dev](https://editoriapdf.pages.dev)**: nothing to inst
 | Your computer's own fonts and the Google Docs fonts | | ✓ |
 | Word, PowerPoint and Excel conversions | The words and tables | With fonts, pictures and layout (LibreOffice) |
 | Works offline, opens PDFs from your file manager | | ✓ |
+| Phones and tablets, with touch | ✓ | |
 
 ## Install
 

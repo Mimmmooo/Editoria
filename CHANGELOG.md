@@ -4,6 +4,31 @@ This file is shown in the app (the **?** button → **What's new**), in the upda
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
 
+## 0.32.0 (2026-12-29)
+
+- **The website works on phones and tablets.** Everything fits a small screen: a PDF opens
+  fitted to its width, the sidebar opens over the page and closes when you choose a page, bars
+  that do not fit scroll sideways, and Settings shows its sections in a row above the page.
+- **Made for fingers.** One finger scrolls the pages, also in Edit: a tap chooses the text,
+  picture or drawing under it, and a chosen item moves with the finger. A tap adds a text box or
+  a sticky note where it lands, and a finger drawn over text highlights, underlines or strikes it
+  out. Two fingers move and zoom the pages with every tool, without zooming the whole window,
+  while one finger draws with the Pen, the Eraser and the shapes. The handles of a chosen item
+  are easier to take hold of.
+- **Organize with a finger.** Pages scroll under a finger and a tap chooses one; touch and hold a
+  page to pick it up and move it.
+- **Hold a button to see its name**, as the mouse shows it on a computer. On a phone or tablet,
+  the ribbon keeps Insert, the tools and the button that hides it on one line, and the menus leave
+  out the keyboard shortcuts.
+- **Fixed:** on a phone, Edit and Organize could not be scrolled, as the pages took every touch;
+  highlighting needed a mouse; and a symbol panel or colour panel could open partly off the
+  screen.
+- **Fixed:** reading text in pictures on a phone or tablet ran several engines at once, which
+  could close the browser's tab for want of memory. It reads with one at a time there.
+- **Fixed:** on the website, the first pages with text in pictures downloaded the same Bangla
+  and English reading data up to three times at once, about 12 MB more than needed. It is now
+  downloaded once.
+
 ## 0.31.0 (2026-12-29)
 
 - **Bangla in scans and pictures is read much better.** A second engine made for Bangla

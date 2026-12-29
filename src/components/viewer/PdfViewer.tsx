@@ -94,6 +94,7 @@ import type { MovedPicture } from "../../lib/movedPictures";
 import { wasPlaced, writePictureIn } from "../../lib/pictureInPage";
 import { readAllPictures } from "../../lib/ocr/readAll";
 import { ActualTextReader } from "../../lib/convert/actualText";
+import { isNarrow, isTouch } from "../../lib/screen";
 import ViewerToolbar from "./ViewerToolbar";
 import type { ViewerMode } from "./ViewerToolbar";
 
@@ -241,11 +242,17 @@ function LoadedViewer({
   const [rotation, setRotation] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [range, setRange] = useState({ first: 1, last: Math.min(pdf.numPages, 3) });
+  // On a phone the sidebar would cover most of the page: it starts closed there.
   const [sidebar, setSidebar] = useState<"pages" | "outline" | null>(() =>
-    usePreferencesStore.getState().preferences.showThumbnails ? "pages" : null,
+    usePreferencesStore.getState().preferences.showThumbnails && !isNarrow() ? "pages" : null,
   );
-  // "Open PDFs at: Fit to width" is applied once, when the first page's size is known.
-  const fitOnOpen = useRef(usePreferencesStore.getState().preferences.defaultZoom === "fit-width");
+  // "Open PDFs at: Fit to width" is applied once, when the first page's size is known; on a phone
+  // or tablet always, as a page at its own size is mostly wider than the screen.
+  const fitOnOpen = useRef(
+    usePreferencesStore.getState().preferences.defaultZoom === "fit-width" ||
+      isNarrow() ||
+      isTouch(),
+  );
 
   // Search: a floating bar (Ctrl/Cmd+F) whose matches are highlighted on the pages.
   const [searchOpen, setSearchOpen] = useState(false);
@@ -621,7 +628,8 @@ function LoadedViewer({
     setRotation((value) => nextRotation(value, delta));
   };
 
-  // Two-finger pinch on a trackpad (and Ctrl + mouse wheel) zooms around the pointer.
+  // Two-finger pinch on a trackpad or a touch screen (and Ctrl + mouse wheel) zooms around the
+  // pointer.
   // Chromium-based webviews report a pinch as a wheel event with ctrlKey set; Safari's
   // WebKit (the macOS app) reports it as gesture events with a scale.
   useEffect(() => {
@@ -681,11 +689,52 @@ function LoadedViewer({
       gestureActive = false;
     };
 
+    // Two fingers on a phone or tablet move the pages, and zoom them when spread or pinched;
+    // Safari zooms with its gesture events above.
+    const zoomsByGesture = "GestureEvent" in window;
+    let fingers: { distance: number; zoom: number; x: number; y: number } | null = null;
+    const spread = (touches: TouchList) => {
+      const [a, b] = [touches[0], touches[1]];
+      return {
+        distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+        x: (a.clientX + b.clientX) / 2,
+        y: (a.clientY + b.clientY) / 2,
+      };
+    };
+    const onTouchStart = (event: TouchEvent) => {
+      fingers =
+        event.touches.length === 2 ? { ...spread(event.touches), zoom: zoomRef.current } : null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!fingers || event.touches.length !== 2) return;
+      if (event.cancelable) event.preventDefault();
+      const { distance, x, y } = spread(event.touches);
+      container.scrollLeft -= x - fingers.x;
+      container.scrollTop -= y - fingers.y;
+      fingers.x = x;
+      fingers.y = y;
+      if (!zoomsByGesture && fingers.distance > 0) {
+        markPinching();
+        zoomAt((fingers.zoom * distance) / fingers.distance, x, y);
+      }
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length < 2) fingers = null;
+    };
+
+    container.addEventListener("touchstart", onTouchStart, { passive: true });
+    container.addEventListener("touchmove", onTouchMove, { passive: false });
+    container.addEventListener("touchend", onTouchEnd);
+    container.addEventListener("touchcancel", onTouchEnd);
     container.addEventListener("wheel", onWheel, { passive: false });
     container.addEventListener("gesturestart", onGestureStart);
     container.addEventListener("gesturechange", onGestureChange);
     container.addEventListener("gestureend", onGestureEnd);
     return () => {
+      container.removeEventListener("touchstart", onTouchStart);
+      container.removeEventListener("touchmove", onTouchMove);
+      container.removeEventListener("touchend", onTouchEnd);
+      container.removeEventListener("touchcancel", onTouchEnd);
       container.removeEventListener("wheel", onWheel);
       container.removeEventListener("gesturestart", onGestureStart);
       container.removeEventListener("gesturechange", onGestureChange);
@@ -1363,7 +1412,11 @@ function LoadedViewer({
                   <OutlineList
                     outline={outline}
                     currentPage={currentPage}
-                    onSelect={(target) => void goToTarget(target)}
+                    onSelect={(target) => {
+                      void goToTarget(target);
+                      // On a phone the sidebar lies over the page.
+                      if (isNarrow()) setSidebar(null);
+                    }}
                   />
                 ) : (
                   <div className="thumbnail-list">
@@ -1375,7 +1428,10 @@ function LoadedViewer({
                         rotation={rotation}
                         aspectRatio={baseSize.width / baseSize.height}
                         active={pageNumber === currentPage}
-                        onSelect={goToPage}
+                        onSelect={(page) => {
+                          goToPage(page);
+                          if (isNarrow()) setSidebar(null);
+                        }}
                       />
                     ))}
                   </div>
@@ -1414,7 +1470,10 @@ function LoadedViewer({
               onToggleBook={() => onBookChange(!book)}
               onToggleFullscreen={() => onFullscreenChange(!fullscreen)}
             />
-            <div className={`page-scroller${book ? " is-book" : ""}`} ref={scrollRef}>
+            <div
+              className={`page-scroller${book ? " is-book" : ""}${editing && MARKUP_TOOLS.has(tool) ? " is-marking" : ""}`}
+              ref={scrollRef}
+            >
               {pageNumbers.map((pageNumber) => (
                 <PageView
                   key={pageNumber}

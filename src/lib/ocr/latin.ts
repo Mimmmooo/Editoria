@@ -13,6 +13,7 @@ import type { Crop, Letter, Shape } from "./latinReading";
 import type { RecognizedBlock } from "./ocrLines";
 import type { Piece } from "./pieces";
 import type { LatinAnswer, LatinRequest } from "./latinWorker";
+import { isTouch } from "../screen";
 
 /**
  * Two more engines, each with a model of its own. One reads Latin letters, numbers and signs more
@@ -25,8 +26,11 @@ import type { LatinAnswer, LatinRequest } from "./latinWorker";
 const TOO_LONG_MS = 60_000;
 const IDLE_MS = 60_000;
 
-/** Engines of one kind reading the pieces of one picture side by side; each takes about 60 MB. */
-const ENGINES = (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1;
+/**
+ * Engines of one kind reading the pieces of one picture side by side; each takes about 60 MB, too
+ * much for two on a phone or tablet.
+ */
+const ENGINES = !isTouch() && (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1;
 
 const absolute = (path: string) => new URL(path, document.baseURI).href;
 

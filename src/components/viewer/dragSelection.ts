@@ -7,6 +7,7 @@ import {
   placeOf,
 } from "../../lib/nearestText";
 import type { TextPlace } from "../../lib/nearestText";
+import { fingersDown } from "../../lib/touches";
 
 /**
  * Selecting text by dragging. Browsers only find the letter under the pointer when it is exactly
@@ -207,8 +208,11 @@ function layerAt(root: ParentNode, x: number, y: number): HTMLElement | null {
   return best;
 }
 
-/** Start selecting text at a press of the mouse on a text layer. */
-export function startDragSelection(event: MouseEvent) {
+/**
+ * Start selecting text at a press of the mouse on a text layer, or of a finger while text is
+ * being marked: the finger then selects as it moves, as the mouse does.
+ */
+export function startDragSelection(event: MouseEvent, finger = false) {
   const start = (event.target as Element).closest<HTMLElement>(".textLayer");
   // Double and triple clicks select words and lines; the browser does that well.
   if (event.button !== 0 || event.detail > 1 || !start?.textContent) return;
@@ -283,7 +287,13 @@ export function startDragSelection(event: MouseEvent) {
   };
   const onMove = (next: MouseEvent) => {
     // The button was released outside the window.
-    if (next.buttons === 0) {
+    if (!finger && next.buttons === 0) {
+      stop();
+      return;
+    }
+    // A second finger moves or zooms the pages instead.
+    if (finger && fingersDown() > 1) {
+      selection.removeAllRanges();
       stop();
       return;
     }
@@ -297,15 +307,18 @@ export function startDragSelection(event: MouseEvent) {
   const onScroll = () => {
     if (moved) extend();
   };
+  const [moveEvent, upEvent] = finger ? ["pointermove", "pointerup"] : ["mousemove", "mouseup"];
   const stop = () => {
     cancelAnimationFrame(frame);
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", stop, true);
+    document.removeEventListener(moveEvent, onMove as EventListener);
+    document.removeEventListener(upEvent, stop, true);
+    document.removeEventListener("pointercancel", stop, true);
     window.removeEventListener("blur", stop);
     scroller?.removeEventListener("scroll", onScroll);
   };
-  document.addEventListener("mousemove", onMove);
-  document.addEventListener("mouseup", stop, true);
+  document.addEventListener(moveEvent, onMove as EventListener);
+  document.addEventListener(upEvent, stop, true);
+  if (finger) document.addEventListener("pointercancel", stop, true);
   window.addEventListener("blur", stop);
   scroller?.addEventListener("scroll", onScroll, { passive: true });
 }

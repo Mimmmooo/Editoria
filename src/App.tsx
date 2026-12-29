@@ -328,7 +328,9 @@ export default function App() {
         </div>
       )}
 
-      {view === "home" && <footer>Your files never leave this computer.</footer>}
+      {view === "home" && (
+        <footer>Your files never leave this {isDesktop() ? "computer" : "device"}.</footer>
+      )}
       <HoverTips />
       <ColorDropper />
     </main>

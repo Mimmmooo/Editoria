@@ -1,5 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { isTouchWebsite } from "../../lib/screen";
 import { SECTIONS } from "./sections";
 import type { SettingsSection } from "./sections";
 import { AboutPanel, ShortcutsPanel, WhatsNewPanel } from "./InfoPanels";
@@ -24,6 +26,13 @@ export default function SettingsDialog({
   onUninstall,
 }: SettingsDialogProps) {
   const title = SECTIONS.find((entry) => entry.id === section)?.title;
+  const navRef = useRef<HTMLElement>(null);
+  // On a phone the sections are a row that scrolls sideways: the open one is kept in sight.
+  useEffect(() => {
+    navRef.current
+      ?.querySelector("[aria-current]")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [section]);
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
@@ -34,16 +43,18 @@ export default function SettingsDialog({
             // Keys pressed here must not reach the viewer's shortcuts (Delete, zoom, undo…).
             onKeyDown={(event) => event.stopPropagation()}
           >
-            <nav className="settings-nav" aria-label="Settings sections">
-              {SECTIONS.map(({ id, title: name, icon: Icon }) => (
-                <button
-                  key={id}
-                  aria-current={id === section ? "page" : undefined}
-                  onClick={() => onSectionChange(id)}
-                >
-                  <Icon size={16} /> {name}
-                </button>
-              ))}
+            <nav className="settings-nav" aria-label="Settings sections" ref={navRef}>
+              {SECTIONS.filter(({ id }) => id !== "shortcuts" || !isTouchWebsite()).map(
+                ({ id, title: name, icon: Icon }) => (
+                  <button
+                    key={id}
+                    aria-current={id === section ? "page" : undefined}
+                    onClick={() => onSectionChange(id)}
+                  >
+                    <Icon size={16} /> {name}
+                  </button>
+                ),
+              )}
             </nav>
             <div className="settings-main">
               <header className="settings-heading">

@@ -249,6 +249,12 @@ export default function PageView({
           ref={textLayerRef}
           className="textLayer"
           onMouseDown={(event) => startDragSelection(event.nativeEvent)}
+          onPointerDown={(event) => {
+            // While text is being marked, a finger selects it as it moves.
+            if (event.pointerType === "touch" && event.currentTarget.closest(".is-marking")) {
+              startDragSelection(event.nativeEvent, true);
+            }
+          }}
         />
       )}
       {visible && page && viewport && highlights && (

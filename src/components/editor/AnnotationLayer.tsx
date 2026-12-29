@@ -63,7 +63,7 @@ import type {
   TextEditAnnotation,
   TextFormat,
 } from "../../lib/annotations";
-import { Check, Minus, Plus, ScanText, X } from "lucide-react";
+import { Check, ScanText, Trash2, X } from "lucide-react";
 import { editedPicture } from "../../lib/pictures/editPicture";
 import type { PictureEdit } from "../../lib/pictures/editPicture";
 import { cropPart, draggedCrop } from "./pictureTools";
@@ -389,6 +389,10 @@ const NUDGE = 1;
 const NUDGE_PAUSE = 450;
 /** One step of the size buttons of a picture: a tenth larger, or as much smaller. */
 const SIZE_STEP = 1.1;
+/** Sides of a chosen item shorter than this, in pixels, have no handle of their own. */
+const SIDE_HANDLES_FROM = 64;
+/** Height of the buttons of the small toolbar of what is chosen, in pixels. */
+const ACTION_SIZE = 28;
 
 const touches = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
@@ -2859,6 +2863,16 @@ export default function AnnotationLayer({
 
   const selectionBox =
     selection.length > 0 ? boxToView(unionBoxes(selection.map(annotationBounds))) : null;
+  /** The small toolbar of what is chosen: above its right end, or below when there is no room. */
+  const actionsPlace = (box: ViewBox, buttons: number) => {
+    const width = buttons * ACTION_SIZE + (buttons - 1) * 2 + 6;
+    const above = box.top - ACTION_SIZE - 14;
+    return {
+      left: Math.max(2, Math.min(viewport.width - width - 2, box.left + box.width - width)),
+      top:
+        above >= 2 ? above : Math.min(viewport.height - ACTION_SIZE - 8, box.top + box.height + 10),
+    };
+  };
   const handlePoint = (annotation: Annotation, handle: ResizeHandle): Point => {
     if (typeof handle === "string") {
       return annotation.kind === "line" || annotation.kind === "arrow"
@@ -2920,7 +2934,13 @@ export default function AnnotationLayer({
             r={eraserRadius * scale}
           />
         )}
-        {selection.map((item) => outline(annotationBounds(item), "ann-selection", item.id))}
+        {selection.map((item) =>
+          outline(
+            annotationBounds(item),
+            selection.length > 1 ? "ann-selection is-many" : "ann-selection",
+            item.id,
+          ),
+        )}
         {crop && single?.kind === "image" && single.id === crop.id && (
           <CropFrame
             picture={boxToView(single.box)}
@@ -2941,6 +2961,12 @@ export default function AnnotationLayer({
           !crop &&
           resizeHandles(single).map((handle, index) => {
             const [x, y] = handlePoint(single, handle);
+            // Corners are dots; sides are short bars along the frame, left out on small items,
+            // where the corners are enough and would crowd what is chosen.
+            const across = typeof handle !== "string" && handle.x === 0;
+            const side = typeof handle !== "string" && (handle.x === 0 || handle.y === 0);
+            const length = selectionBox ? (across ? selectionBox.width : selectionBox.height) : 0;
+            if (side && length < SIDE_HANDLES_FROM) return null;
             return (
               <g
                 key={index}
@@ -2949,110 +2975,81 @@ export default function AnnotationLayer({
                 style={{ cursor: handleCursor(handle) }}
               >
                 <circle cx={x} cy={y} r={11} className="ann-handle-area" />
-                <rect x={x - 4.5} y={y - 4.5} width={9} height={9} rx={2.5} />
+                {side ? (
+                  <rect
+                    x={x - (across ? 8 : 2.5)}
+                    y={y - (across ? 2.5 : 8)}
+                    width={across ? 16 : 5}
+                    height={across ? 5 : 16}
+                    rx={2.5}
+                  />
+                ) : (
+                  <circle cx={x} cy={y} r={4.5} className="ann-handle-dot" />
+                )}
               </g>
             );
           })}
       </svg>
 
-      {selectionBox && !change && !marquee && !crop && (
-        <button
-          className="ann-remove"
-          aria-label={selection.length > 1 ? `Remove ${selection.length} items` : "Remove"}
-          data-shortcut="Delete"
-          style={{
-            left: Math.min(viewport.width - 26, selectionBox.left + selectionBox.width + 8),
-            top: Math.max(2, selectionBox.top - 28),
-          }}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={removeSelected}
-        >
-          <X size={14} />
-        </button>
-      )}
-
       {crop && single?.kind === "image" && selectionBox && (
         <div
-          className="ann-size ann-crop-buttons"
-          role="group"
+          className="ann-actions"
+          role="toolbar"
           aria-label="Crop"
-          style={{
-            left: Math.max(2, Math.min(viewport.width - 66, selectionBox.left)),
-            top: Math.min(viewport.height - 30, selectionBox.top + selectionBox.height + 8),
-          }}
+          style={actionsPlace(selectionBox, 2)}
           onPointerDown={(event) => event.stopPropagation()}
         >
           <button
+            className="ann-action is-main"
             aria-label="Cut the picture to the frame"
             data-shortcut="Enter"
             onClick={keepCrop}
           >
-            <Check size={14} />
+            <Check size={15} />
           </button>
           <button
+            className="ann-action"
             aria-label="Leave the picture whole"
             data-shortcut="Esc"
             onClick={() => setCrop(null)}
           >
-            <X size={14} />
+            <X size={15} />
           </button>
         </div>
       )}
 
-      {single?.kind === "image" && selectionBox && !marquee && !crop && (
+      {selectionBox && !change && !marquee && !crop && (
         <div
-          className="ann-size"
-          role="group"
-          aria-label="Picture size"
-          style={{
-            // At the right end, after the round button that reads the picture.
-            left: Math.max(
-              2,
-              Math.min(
-                viewport.width - 66,
-                Math.max(selectionBox.left + 34, selectionBox.left + selectionBox.width - 62),
-              ),
-            ),
-            top: Math.min(viewport.height - 30, selectionBox.top + selectionBox.height + 8),
-          }}
+          className="ann-actions"
+          role="toolbar"
+          aria-label="Chosen items"
+          style={actionsPlace(selectionBox, single && readSelected ? 2 : 1)}
           onPointerDown={(event) => event.stopPropagation()}
         >
+          {single && readSelected && (
+            <button
+              className="ann-action"
+              aria-label={
+                readingPicture === single.id
+                  ? "Reading the text in this picture…"
+                  : "Read the text in this picture"
+              }
+              aria-busy={readingPicture === single.id}
+              disabled={readingPicture === single.id}
+              onClick={readSelected}
+            >
+              <ScanText size={15} />
+            </button>
+          )}
           <button
-            aria-label="Make the picture smaller"
-            data-shortcut="-"
-            onClick={() => sizeBy(1 / SIZE_STEP)}
+            className="ann-action is-danger"
+            aria-label={selection.length > 1 ? `Remove ${selection.length} items` : "Remove"}
+            data-shortcut="Delete"
+            onClick={removeSelected}
           >
-            <Minus size={14} />
-          </button>
-          <button
-            aria-label="Make the picture larger"
-            data-shortcut="+"
-            onClick={() => sizeBy(SIZE_STEP)}
-          >
-            <Plus size={14} />
+            <Trash2 size={15} />
           </button>
         </div>
-      )}
-
-      {single && readSelected && selectionBox && !change && !marquee && !crop && (
-        <button
-          className="ann-read-text"
-          aria-label={
-            readingPicture === single.id
-              ? "Reading the text in this picture…"
-              : "Read the text in this picture"
-          }
-          aria-busy={readingPicture === single.id}
-          disabled={readingPicture === single.id}
-          style={{
-            left: Math.max(2, Math.min(viewport.width - 30, selectionBox.left)),
-            top: Math.min(viewport.height - 30, selectionBox.top + selectionBox.height + 8),
-          }}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={readSelected}
-        >
-          <ScanText size={15} />
-        </button>
       )}
 
       {reading && needsText && (

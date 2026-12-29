@@ -4,6 +4,37 @@ This file is shown in the app (the **?** button → **What's new**), in the upda
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
 
+## 0.31.0 (2026-12-29)
+
+- **Bangla in scans and pictures is read much better.** A second engine made for Bangla
+  (PG-OCR) reads every line with Bangla again, and where the readings differ its words mostly
+  win. On our test pages of scanned, small and photographed Bangla, half as many letters are read
+  wrong as before, 97 in 100 words are found (92 before), and stray wrong words are rare. Bangla
+  and English mixed on one line come out right too.
+- **Sharper English, numbers and signs.** The engine for Latin letters is now PaddleOCR's
+  PP-OCRv6, which reads blurred and scanned lines far better than the one before.
+- **Text that was missed is found.** A text finder (PP-OCRv6) looks for the lines of text in
+  every picture: white words on a coloured button, a time beside a chat message, and the lines of
+  a photographed screen or poster, also when they are slightly turned. On our test screenshots
+  and photos, 95 in 100 words are found (89 before); on a photographed poster, all of them.
+- **Fixed:** a short word that both engines read could be shown twice ("a a").
+- **Fixed:** on the website, the reading data for English was downloaded twice at the same time,
+  and when one of the downloads failed or took over a minute, English in pictures was no longer
+  read until the page was reloaded. Each file is now downloaded once, however long it takes.
+- Reading takes a little longer: about half a second more per page, a second or two on pages in
+  Bangla. On the website, the first page with pictures to read downloads about 43 MB of reading
+  data once, and the first page in Bangla 23 MB more; the app has it built in.
+- **A cleaner picture frame.** A chosen picture has dots at its corners and slim bars on its
+  sides to resize it, which cover less of the page. Small items keep only the corners.
+- **One small toolbar** above what you chose holds **Remove** and, for a picture, **Read the
+  text in this picture**. The separate **−** and **+** buttons under a picture are gone: **Size**
+  on the ribbon does the same, and so do the **−** and **+** keys. Cropping shows **✓** and **✕**
+  in the same place.
+- **A tidier ribbon.** The picture's **−** and **+** are now one **Size** control, and the hint
+  at the right end steps aside while the tools of a picture or of text are shown.
+- **On a Mac, the app is called Editoria in the Applications folder too.** A copy updated from
+  PDF Studio kept its old name there; it takes the new one when you quit it.
+
 ## 0.30.2 (2026-12-28)
 
 - **Also by us**, under **About**, now lists Namao, the download manager for files, videos and

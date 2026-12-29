@@ -414,8 +414,11 @@ function PictureControls({
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
       <Divider />
-      {button("smaller", "Make the picture smaller", Minus, "-")}
-      {button("larger", "Make the picture larger", Plus, "+")}
+      <div className="size-stepper" role="group" aria-label="Picture size">
+        {button("smaller", "Make the picture smaller", Minus, "-")}
+        <span aria-hidden="true">Size</span>
+        {button("larger", "Make the picture larger", Plus, "+")}
+      </div>
       {picture.canRead && button("read", "Read the text in this picture", ScanText)}
     </div>
   );
@@ -552,8 +555,9 @@ export default function EditToolbar({
         />
       )}
 
-      <p className="edit-hint" title={TOOL_HINTS[tool]}>
-        {TOOL_HINTS[tool]}
+      {/* With the tools of a picture or of text the ribbon is full; the hint would be cut short. */}
+      <p className="edit-hint" title={picture || showTextFormat ? undefined : TOOL_HINTS[tool]}>
+        {picture || showTextFormat ? null : TOOL_HINTS[tool]}
       </p>
       <button
         className="tool-button ribbon-toggle"

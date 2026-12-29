@@ -904,6 +904,27 @@ footer {
   white-space: nowrap;
 }
 
+/* The size of a picture: smaller, its name, larger. */
+.size-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--mist-strong);
+  border-radius: var(--radius-s);
+}
+
+.size-stepper .tool-button {
+  min-width: 30px;
+  width: 30px;
+  height: 30px;
+}
+
+.size-stepper > span {
+  padding: 0 2px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  user-select: none;
+}
+
 .edit-hint {
   flex: 1 1 0;
   min-width: 0;
@@ -977,7 +998,8 @@ footer {
   stroke-width: 1.5;
 }
 
-.ann-selection {
+/* Several chosen items each get a dashed frame; one gets a whole one. */
+.ann-selection.is-many {
   stroke-dasharray: 5 3;
 }
 
@@ -1022,13 +1044,17 @@ footer {
   pointer-events: all;
 }
 
-.ann-handle rect {
+.ann-handle rect,
+.ann-handle-dot {
   fill: #ffffff;
   stroke: var(--iris);
   stroke-width: 1.5;
+  filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.28));
+  transition: fill 0.12s ease;
 }
 
-.ann-handle:hover rect {
+.ann-handle:hover rect,
+.ann-handle:hover .ann-handle-dot {
   fill: var(--iris);
 }
 
@@ -1058,76 +1084,57 @@ footer {
   stroke-width: 2;
 }
 
-.ann-remove {
+/* The small toolbar of what is chosen, next to it on the page. */
+.ann-actions {
   position: absolute;
   z-index: 4;
-  display: grid;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--danger);
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 0.3);
-  cursor: pointer;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--mist-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.16);
+  animation: fade-in 0.12s ease;
 }
 
-.ann-remove:hover {
-  transform: scale(1.1);
-}
-
-.ann-read-text {
-  position: absolute;
-  z-index: 4;
+.ann-action {
   display: grid;
   width: 28px;
   height: 28px;
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: 50%;
-  background: var(--iris);
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 0.3);
-  cursor: pointer;
-}
-
-.ann-size {
-  position: absolute;
-  z-index: 4;
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--iris);
-  box-shadow: 0 2px 8px rgb(15 23 42 / 0.3);
-}
-
-.ann-size button {
-  display: grid;
-  width: 26px;
-  height: 24px;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
+  border-radius: 7px;
   background: transparent;
-  color: #ffffff;
+  color: var(--ink-soft);
   cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
-.ann-size button:hover {
-  background: rgb(255 255 255 / 0.18);
+.ann-action:hover {
+  background: rgb(var(--iris-rgb) / 0.12);
+  color: var(--iris-strong);
 }
 
-.ann-read-text[aria-busy="true"] svg {
-  animation: fade-in 700ms ease-in-out infinite alternate;
+.ann-action.is-main {
+  background: var(--iris);
+  color: #ffffff;
 }
 
-.ann-read-text:hover {
+.ann-action.is-main:hover {
   filter: brightness(1.1);
+}
+
+.ann-action.is-danger:hover {
+  background: rgb(220 38 38 / 0.12);
+  color: var(--danger);
+}
+
+.ann-action[aria-busy="true"] svg {
+  animation: fade-in 700ms ease-in-out infinite alternate;
 }
 
 .page-reading {

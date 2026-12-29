@@ -2,12 +2,16 @@ import type { ImageLike, Worker as Recognizer } from "tesseract.js";
 import simdCore from "tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url";
 import plainCore from "tesseract.js-core/tesseract-core-lstm.wasm.js?url";
 import workerPath from "tesseract.js/dist/worker.min.js?url";
+import { unionBoxes } from "../annotations";
 import type { Box } from "../annotations";
 import { turnLines } from "./frames";
-import { readLatin } from "./latin";
+import { findLines } from "./find";
+import { boxOf } from "./finding";
+import type { FoundLine } from "./finding";
+import { readBangla, readBanglaLines, readLatin, readLatinLines } from "./latin";
 import { keepReading, keptReading } from "./kept";
 import { greyPicture } from "./pictureFile";
-import { cutOut, mostlySideways, pictureKey, prepare } from "./prepare";
+import { cutOut, greyOf, mostlySideways, pictureKey, prepare } from "./prepare";
 import type { Part, Picture, Prepared } from "./prepare";
 import type { PrepareAnswer, PrepareRequest } from "./prepareWorker";
 import { dictionary } from "../dictionary/entries";
@@ -29,6 +33,8 @@ import {
   mostlyDrawnText,
   pageConfidence,
   tidyLines,
+  withLatinOf,
+  withSureWords,
   withoutNoise,
   withoutStrayBangla,
   worthLookingCloser,
@@ -223,6 +229,89 @@ function latinPieces(lines: OcrLine[], scale: number, height: number): Piece[] {
       })),
   );
 }
+
+/** The widest piece of a line given to the Bangla engine, in heights of the line. */
+const WIDEST_BANGLA = 24;
+
+/**
+ * The lines with Bangla in them, as pieces of the picture: runs of their words, so that no piece
+ * is wider than the Bangla engine reads well.
+ */
+function banglaPieces(lines: OcrLine[], scale: number, height: number): Piece[] {
+  const pieces = lines.flatMap(({ words }) => {
+    if (!words.some((word) => BENGALI.test(word.text))) return [];
+    const runs: Array<typeof words> = [];
+    for (const word of words) {
+      const run = runs[runs.length - 1];
+      const box = run && unionBoxes([...run, word].map((one) => one.box));
+      if (run && box[2] - box[0] <= (box[3] - box[1]) * WIDEST_BANGLA) run.push(word);
+      else runs.push([word]);
+    }
+    return runs.map((run): Piece => {
+      const [x0, y0, x1, y1] = unionBoxes(run.map((word) => word.box));
+      return {
+        x0: Math.floor(x0 * scale),
+        y0: Math.floor((height - y1) * scale),
+        x1: Math.ceil(x1 * scale),
+        y1: Math.ceil((height - y0) * scale),
+      };
+    });
+  });
+  // A word that one reading put on a line of its own is often in a line beside it too.
+  const area = ({ x0, y0, x1, y1 }: Piece) => (x1 - x0) * (y1 - y0);
+  const common = (one: Piece, other: Piece) =>
+    Math.max(0, Math.min(one.x1, other.x1) - Math.max(one.x0, other.x0)) *
+    Math.max(0, Math.min(one.y1, other.y1) - Math.max(one.y0, other.y0));
+  return pieces.filter(
+    (piece) =>
+      !pieces.some(
+        (other) =>
+          other !== piece && area(other) > area(piece) && common(piece, other) > area(piece) * 0.5,
+      ),
+  );
+}
+
+/** Words read in lines that the text finder found are kept when they are this sure. */
+const SURE_FOUND = 50;
+/** A line only the text finder found, read by the Bangla engine, is kept when it is this sure. */
+const SURE_FOUND_LINE = 70;
+/** Its words are kept when they are this sure. */
+const SURE_FOUND_WORD = 30;
+
+/** Bangla words this sure are really there, and not specks or Latin letters read wrongly. */
+const SURE_BANGLA = 60;
+
+/** A found line as a box of a reading, in points from the bottom left corner. */
+function foundBox(line: FoundLine, scale: number, height: number): Box {
+  const { x0, y0, x1, y1 } = boxOf(line);
+  return [x0 / scale, height - y1 / scale, x1 / scale, height - y0 / scale];
+}
+
+/** How much two boxes share along one side. */
+const shared = (one: Box, other: Box, axis: 0 | 1) =>
+  Math.min(one[axis + 2], other[axis + 2]) - Math.max(one[axis], other[axis]);
+
+/** Whether a reading has Bangla words in a box that are at least `sure`. */
+const hasBanglaIn = (lines: OcrLine[], box: Box, sure: number) =>
+  lines.some((line) =>
+    line.words.some(
+      (word) =>
+        word.confidence >= sure &&
+        BENGALI.test(word.text) &&
+        shared(word.box, box, 0) > 0 &&
+        shared(word.box, box, 1) > (word.box[3] - word.box[1]) * 0.5,
+    ),
+  );
+
+/** Whether a reading has words in a box. */
+const hasWordsIn = (lines: OcrLine[], box: Box) =>
+  lines.some((line) =>
+    line.words.some(
+      (word) =>
+        shared(word.box, box, 0) > 0 &&
+        shared(word.box, box, 1) > (word.box[3] - word.box[1]) * 0.5,
+    ),
+  );
 
 /** Workers that make pictures ready; without them (or when they fail) the work is done here. */
 const preparers: Worker[] = [];
@@ -581,7 +670,7 @@ const inFew = ({ length }: Piece[]) => length > 0 && length <= 20;
 /** Every reading a picture of level text needs, put together. */
 async function readWell(
   engine: Engine,
-  { pixels, pieces, isGrainy, file: page }: Prepared,
+  { pixels, pieces, isGrainy, file: page, plain }: Prepared,
   scale: number,
   height: number,
   /** Whether it is a page, and not some words on one that may be in another language. */
@@ -597,6 +686,10 @@ async function readWell(
     const blocks = await recognized(greyPicture(picture), "eng", "list");
     return linesFromBlocks(onPage(blocks, rows), scale, height);
   };
+  /** The picture as it was, which shows small and light letters best. */
+  const grey = plain ?? greyOf(pixels);
+  // The text finder starts at once, beside the first engine.
+  const finding = findLines(grey).catch(() => undefined);
   // After pages in other languages, the second engine starts at once, beside the first.
   const early =
     usual !== "Bengali" && pieces.length > 0
@@ -647,6 +740,34 @@ async function readWell(
       // It reads digits better: "0" in a blurred amount is not taken for a "6" or an "8".
       result.lines = await merge(result.lines, linesFromBlocks(latin, scale, height).lines, true);
   }
+  // The lines the text finder finds, read on their own, also when slightly turned: words on a
+  // coloured button, a time beside a message, a photographed page. Lines with Bangla in them are
+  // left to the Bangla readings. On a page in Bangla, a line that only the finder found is mostly
+  // Bangla too: the Bangla engine reads it, which reads Latin letters and numbers well enough;
+  // lines with words in them were read well already.
+  const banglaPage = isBangla && banglaShare(result.lines) >= 0.02;
+  const foundLines = (await finding)?.filter((line) => {
+    const box = foundBox(line, scale, height);
+    return banglaPage
+      ? !hasWordsIn(result.lines, box)
+      : !hasBanglaIn(result.lines, box, SURE_BANGLA);
+  });
+  const foundRead =
+    foundLines && foundLines.length > 0
+      ? await (banglaPage ? readBanglaLines : readLatinLines)(grey, foundLines)
+      : undefined;
+  if (foundRead) {
+    const lines = linesFromBlocks(foundRead, scale, height).lines;
+    if (banglaPage) {
+      // Lines that no reading had: the Bangla engine is mostly right where it is fairly sure of a
+      // line, also about the words in it that it is less sure of.
+      const sure = lines.filter((line) => line.confidence >= SURE_FOUND_LINE);
+      result.lines = [...result.lines, ...withSureWords(sure, SURE_FOUND_WORD)];
+    } else {
+      // Where the finder found no text, the engine reads marks and pictures as letters, unsurely.
+      result.lines = await merge(withSureWords(lines, SURE_FOUND), result.lines);
+    }
+  }
   if (!isBangla || banglaShare(result.lines) < 0.02) {
     result.lines = withoutStrayBangla(result.lines);
   }
@@ -693,6 +814,17 @@ async function readWell(
       (line) => line.confidence >= MISSED_SURE && /[\p{L}\p{N}]{2}/u.test(line.text),
     );
     if (sure.length > 0) result.lines = await merge(result.lines, sure);
+  }
+  if (isBangla && banglaShare(result.lines) >= 0.02) {
+    // The Bangla engine reads the lines with Bangla again; where it differs, its reading is
+    // mostly right. Latin letters and numbers between the Bangla, the readings so far have best.
+    const bangla = banglaPieces(result.lines, scale, height);
+    const banglaRead =
+      bangla.length > 0 ? await readBangla(pixels, bangla).catch(() => undefined) : undefined;
+    if (banglaRead) {
+      const lines = linesFromBlocks(banglaRead, scale, height).lines;
+      result.lines = await merge(withLatinOf(lines, result.lines), result.lines);
+    }
   }
   // Pages of one document are mostly in one language.
   if (isPage && result.lines.length > 0)

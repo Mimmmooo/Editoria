@@ -237,8 +237,7 @@ fn remember_new_place(bundle: PathBuf) {
         .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(bundle);
 }
 
-/// Give an updated copy that the user owns its new name. When that fails it keeps the old one,
-/// and works as before.
+/// Give this copy its new name. When that fails it keeps the old one, and works as before.
 #[cfg(target_os = "macos")]
 fn rename_app() {
     let Some(bundle) = crate::app_icon::bundle::path() else {
@@ -253,6 +252,21 @@ fn rename_app() {
             remember_new_place(renamed);
         }
         Err(error) => log::warn!("The app keeps its old name: {error}"),
+    }
+}
+
+/// A copy that still has the old name gets the new one when it quits. That happens after an
+/// update installed by a version up to 0.29, which did not rename it. While the app runs it stays
+/// where it started, because macOS goes on using that place for it. An administrator may rename
+/// the app, also one that belongs to the system, as it is in the Applications folder.
+#[cfg(target_os = "macos")]
+pub fn rename_on_quit() {
+    let moved = RENAMED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .is_some();
+    if !moved {
+        rename_app();
     }
 }
 

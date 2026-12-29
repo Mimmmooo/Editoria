@@ -26,7 +26,9 @@ self.onmessage = ({ data: { id, picture, key, part } }: MessageEvent<PrepareRequ
     }
     const prepared = part ? cutOut(picture, part) : prepare(picture, key!);
     const answer: PrepareAnswer = { id, prepared };
-    self.postMessage(answer, { transfer: [prepared.pixels.data.buffer, prepared.file.buffer] });
+    const transfer = [prepared.pixels.data.buffer, prepared.file.buffer];
+    if (prepared.plain) transfer.push(prepared.plain.data.buffer);
+    self.postMessage(answer, { transfer });
   } catch (error) {
     const answer: PrepareAnswer = {
       id,

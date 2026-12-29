@@ -435,8 +435,12 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running Editoria")
         .run(|app, event| match event {
-            // A download must not go on after the app has quit.
-            tauri::RunEvent::Exit => app.state::<converter::Installation>().cancel(),
+            tauri::RunEvent::Exit => {
+                // A download must not go on after the app has quit.
+                app.state::<converter::Installation>().cancel();
+                #[cfg(target_os = "macos")]
+                updates::rename_on_quit();
+            }
             // A PDF opened from the Finder, also when that starts the app.
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Opened { urls } => opened::open(app, opened::pdf_urls(&urls)),

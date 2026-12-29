@@ -36,7 +36,7 @@ Read, edit, scan, compress, organize, create and convert PDFs, on your own compu
 | **Convert** | Word, PowerPoint, Excel and pictures to PDF, and PDFs back to Word, PowerPoint, images or text |
 | **Scan** | Photos of pages become clean scans: the page is cut out of the desk, straightened and its shadows removed, in colour, grey or black and white |
 | **Compress** | Make a PDF smaller for e-mail or an upload form, in three strengths, with text and links untouched |
-| **Text in pictures** | Select, copy, search, edit or convert the text of scans, photos and screenshots, in Bangla and English, on your computer |
+| **Text in pictures** | Select, copy, search, edit or convert the text of scans, photos and screenshots, in Bangla and English, on your computer, with Tesseract, PaddleOCR PP-OCRv6 and the PG-OCR Bangla model |
 
 Your files never leave your device: no account, no uploads. There are 11 themes, and you can make your own.
 

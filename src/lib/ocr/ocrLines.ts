@@ -347,7 +347,11 @@ const samePlace = (a: Box, b: Box) =>
 /** The same word in two readings, also when one has it a little aside of the other. */
 const isSameWord = (one: OcrWord, other: OcrWord) =>
   samePlace(one.box, other.box) ||
-  (one.text === other.text && sameRow(one.box, other.box) && overlap(one.box, other.box, 0) >= 0);
+  (one.text === other.text &&
+    sameRow(one.box, other.box) &&
+    // An engine that reads lines finds a word a little narrower, and can leave a small gap.
+    overlap(one.box, other.box, 0) >=
+      -Math.min(one.box[3] - one.box[1], other.box[3] - other.box[1]) * 0.25);
 
 const LATIN = /[A-Za-z]/;
 
@@ -382,6 +386,13 @@ function givesWay(
   // One sign, which no dictionary can tell: "4" for the answer "A", "1" for a bracket.
   if (numbers && word.text.length === 1 && /^[A-Z0-9(){}[\]]$/.test(other.text)) {
     if (!BENGALI.test(word.text) && other.confidence >= 95 && word.confidence < 90) return true;
+  }
+  // The engine that reads digits better can take two of the same digit for one: "1711-00000" for
+  // "1711-000000". It is not right where its number is only shorter by such a digit.
+  if (numbers && isNumber(word.text) && isNumber(other.text)) {
+    const [own, others] = [digits(word.text), digits(other.text)];
+    const once = (text: string) => text.replace(/(.)\1+/g, "$1");
+    if (others.length < own.length && once(others) === once(own)) return false;
   }
   // Numbers of the same length: the engine that reads digits better decides when it is sure.
   if (numbers && isNumber(word.text) && isNumber(other.text)) {
@@ -464,6 +475,44 @@ function withoutSwollen(lines: OcrLine[], others: OcrLine[]): OcrLine[] {
             overlap(word.box, other.box, 1) > heightOf(other) * 0.5,
         ),
     );
+    if (words.length === line.words.length) return [line];
+    return words.length > 0 ? [withWords(line, words)] : [];
+  });
+}
+
+/**
+ * A reading of Bangla lines with the Latin words and numbers of another reading in place of its
+ * own: an engine that reads Bangla best is not the one that reads them best.
+ */
+export function withLatinOf(lines: OcrLine[], others: OcrLine[]): OcrLine[] {
+  const isLatin = ({ text }: OcrWord) => !BENGALI.test(text) && /[A-Za-z0-9]/.test(text);
+  const latin = others.flatMap((line) => line.words).filter(isLatin);
+  return lines.flatMap((line) => {
+    const instead = new Map<OcrWord, OcrWord>();
+    const gone = new Set<OcrWord>();
+    for (const other of latin) {
+      const under = line.words.filter(
+        (word) =>
+          !gone.has(word) &&
+          sameRow(word.box, other.box) &&
+          overlap(word.box, other.box, 0) > (word.box[2] - word.box[0]) * 0.5,
+      );
+      if (under.length === 0 || under.some((word) => BENGALI.test(word.text))) continue;
+      under.forEach((word) => gone.add(word));
+      instead.set(under[0], other);
+    }
+    if (gone.size === 0) return [line];
+    const words = line.words.flatMap((word) =>
+      gone.has(word) ? (instead.has(word) ? [instead.get(word)!] : []) : [word],
+    );
+    return words.length > 0 ? [withWords(line, words)] : [];
+  });
+}
+
+/** A reading without the words it is not this sure of. */
+export function withSureWords(lines: OcrLine[], sure: number): OcrLine[] {
+  return lines.flatMap((line) => {
+    const words = line.words.filter((word) => word.confidence >= sure);
     if (words.length === line.words.length) return [line];
     return words.length > 0 ? [withWords(line, words)] : [];
   });
@@ -578,6 +627,16 @@ export function mergeReadings(
         if (over[0].box[2] - over[0].box[0] > (word.box[2] - word.box[0]) * 1.5) return over;
         // Read alike twice, it is as sure as the surer reading.
         return [{ ...word, confidence: Math.max(word.confidence, over[0].confidence) }];
+      }
+      // A space that the other reading saw and this one did not: "smellof" for "smell of". An
+      // engine that reads whole lines leaves out narrow spaces; it does not see ones that are not
+      // there. Bangla words are left out: the engine that reads them best is the one that joins.
+      if (
+        over.length > 1 &&
+        !BENGALI.test(word.text) &&
+        textOf(over).replace(/\s/g, "") === word.text
+      ) {
+        return over;
       }
       // Words the second reading did not tell apart, or only a part of the word.
       const [wide, own] = [box[2] - box[0], word.box[2] - word.box[0]];

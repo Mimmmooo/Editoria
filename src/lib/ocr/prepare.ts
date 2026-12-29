@@ -41,6 +41,28 @@ export interface Prepared {
   behind?: { rows: Slanted[]; without: Picture };
   /** `pixels` as a picture file for the recognition engine. */
   file: Uint8Array;
+  /**
+   * The picture before it was evened out, level, in shades of grey: one byte a pixel. Small
+   * letters keep their shape in it, and it shows light letters on a dark button too.
+   */
+  plain?: Grey;
+}
+
+/** A picture in shades of grey, one byte a pixel. */
+export interface Grey {
+  data: Uint8Array;
+  width: number;
+  height: number;
+}
+
+/** A picture in shades of grey. */
+export function greyOf({ data, width, height }: Picture): Grey {
+  const grey = new Uint8Array(width * height);
+  for (let at = 0; at < grey.length; at += 1) {
+    const [red, green, blue] = [data[at * 4], data[at * 4 + 1], data[at * 4 + 2]];
+    grey[at] = Math.round(0.299 * red + 0.587 * green + 0.114 * blue);
+  }
+  return { data: grey, width, height };
 }
 
 /** A short number for a picture's pixels. */
@@ -111,8 +133,10 @@ export function prepare(picture: Picture, key: string): Prepared {
   const isPhoto = isGrain(picture, spots.length, pieces);
   const lean = isPhoto ? 0 : leanOf(isSideways ? turnPicture(picture, 90) : picture);
   let pixels = picture;
+  let plain: Grey | undefined;
   if (lean !== 0) {
     pixels = turned({ ...picture, data: original }, lean);
+    plain = greyOf(pixels);
     panels = evenOut(pixels).panels;
     withoutStrikes(pixels);
     emptyCorners(pixels, lean);
@@ -125,6 +149,7 @@ export function prepare(picture: Picture, key: string): Prepared {
   return {
     key,
     lean,
+    plain: plain ?? greyOf({ ...picture, data: original }),
     ...ready,
     signs: ready.isGrainy ? signsOf(pixels, panels.boxes) : [],
     ...(behind && rows.length > 0 && { behind: { rows, without: behind.without } }),

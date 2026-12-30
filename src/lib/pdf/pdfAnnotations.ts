@@ -826,6 +826,26 @@ async function drawTextEdit(page: PDFPage, annotation: TextEditAnnotation, fonts
   );
   const widthOf = (line: string) =>
     partsWidth(splitByFont(line, textFonts), size, spacing) * stretch;
+  // Text that runs up or down the page: drawn as across, turned around its start.
+  const { turn } = annotation;
+  if (turn) {
+    const radians = (turn * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(radians), Math.sin(radians)].map(
+      (value) => Math.round(value * 1e6) / 1e6,
+    );
+    const [px, py] = [annotation.x, annotation.baseline];
+    page.pushOperators(
+      pushGraphicsState(),
+      concatTransformationMatrix(
+        cos,
+        sin,
+        -sin,
+        cos,
+        px - px * cos + py * sin,
+        py - px * sin - py * cos,
+      ),
+    );
+  }
   page.pushOperators(pushGraphicsState());
   if (spacing) page.pushOperators(setCharacterSpacing(spacing));
   if (stretch !== 1) {
@@ -908,6 +928,7 @@ async function drawTextEdit(page: PDFPage, annotation: TextEditAnnotation, fonts
       });
     }
   }
+  if (turn) page.pushOperators(popGraphicsState());
 }
 
 /**

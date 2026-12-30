@@ -4,6 +4,21 @@ This file is shown in the app (the **?** button → **What's new**), in the upda
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
 
+## 0.33.0 (2026-12-30)
+
+- **Change text that runs up or down the page.** With **Edit existing text**, click text that
+  runs up or down, in the PDF or in a picture or scan, such as the name beside a chart or a note
+  along the margin. You type it where it stands, turned as it is, and it is saved that way.
+- **Fixed:** changed text could come out in another font. When the PDF's font has a name
+  Editoria does not know, such as Linux Libertine from LibreOffice, the letters that the PDF's own
+  copy of the font lacks were written in Helvetica. Editoria now tells such a font by its look,
+  so serif text stays serif, and gives those letters a font like it. Bangla fonts such as Kohinoor
+  Bangla, SolaimanLipi, Kalpurush and Nikosh get a Bangla font that looks like them.
+- **Fixed:** since 0.31, a changed line in a picture or scan came out too large, a little higher
+  and further right than the old one, often in a font that did not look like it, and bits of its
+  first and last letters stayed on the page. The new text now stands where the old letters stood,
+  as tall as they were and in the font closest to theirs, and the old letters go completely.
+
 ## 0.32.0 (2026-12-29)
 
 - **The website works on phones and tablets.** Everything fits a small screen: a PDF opens

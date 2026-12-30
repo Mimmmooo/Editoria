@@ -11,6 +11,8 @@ import { measureInk, withTextWidth } from "../../lib/measureText";
 import { lookOfText } from "../../lib/ocr/textLook";
 import { coversFor, pictureOfObject } from "../../lib/pageBackground";
 import type { PageCover } from "../../lib/pageBackground";
+import { sampleTextColors } from "../../lib/pageColors";
+import type { Pixels } from "../../lib/pageColors";
 import { hitsObject, liesIn } from "../../lib/pageObjects";
 import type { PageObject } from "../../lib/pageObjects";
 import type { PDFPageProxy } from "../../lib/pdfjs";
@@ -39,7 +41,12 @@ export function editOfRun(
   base: { id: string; page: number },
 ): TextEditAnnotation {
   const background = behind?.background ?? "#ffffff";
-  const look = run.read && behind?.letters ? lookOfText(run.text, behind.letters) : null;
+  // Letters of text that runs up or down the page are compared as they read, turned level.
+  const letters =
+    behind?.letters && run.turn ? levelLetters(behind.letters, run.turn) : behind?.letters;
+  // The letters can be of a part of the line only, such as the words chosen.
+  const shown = behind?.lettersOf ?? { text: run.text, box: run.box };
+  const look = run.read && letters ? lookOfText(shown.text, letters) : null;
   let { fontSize } = run;
   if (look && look.font !== run.font) {
     // As tall on the page as it was in the other font.
@@ -47,6 +54,13 @@ export function editOfRun(
     if (was.height > 0 && is.height > 0) {
       fontSize = Math.round(((fontSize * was.height) / is.height) * 2) / 2;
     }
+  }
+  let { x, baseline, width } = run;
+  if (run.read && behind?.letters && letters) {
+    // Read lines stand in roomy boxes, and not quite where their letters do: the new text goes
+    // where the letters of the picture are, as tall as they are, never taller.
+    const placed = inkPlace(run, shown, behind.letters, letters, look?.font ?? run.font, fontSize);
+    if (placed) ({ fontSize, x, baseline, width } = placed);
   }
   return {
     ...base,
@@ -57,12 +71,12 @@ export function editOfRun(
     coverParts: behind?.parts,
     savedCover: behind?.saved,
     ...(behind?.painted && { inPicture: true }),
-    fitWidth: run.width,
+    fitWidth: width,
     originalText: run.text,
     kind: "textEdit",
     cover: behind?.cover ?? run.box,
-    x: run.x,
-    baseline: run.baseline,
+    x,
+    baseline,
     fontSize,
     font: look?.font ?? run.font,
     // The PDF's own font; else the same font, or its look-alike, on this computer.
@@ -71,7 +85,120 @@ export function editOfRun(
     bold: look?.bold ?? run.bold,
     italic: look?.italic ?? run.italic,
     text: run.text,
+    ...(run.turn && { turn: run.turn }),
   };
+}
+
+/**
+ * Where letters have ink, in pixels, as `inkOf` tells it; null when there is none. Ink at the top
+ * or the bottom edge, apart from the rest, is of the lines above and below: it is left out.
+ */
+function inkArea(pixels: Pixels): Box | null {
+  const { data, width, height } = pixels;
+  const { background, text } = sampleTextColors(pixels);
+  const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const [from, to] = [rgb(background), rgb(text)];
+  const way = to.map((value, c) => value - from[c]);
+  const length = way.reduce((sum, value) => sum + value * value, 0);
+  if (length < 900) return null;
+  // The first and the last column with ink in each row; -1 for none.
+  const rows = Array.from({ length: height }, (_, y) => {
+    let [first, last] = [-1, -1];
+    for (let x = 0; x < width; x += 1) {
+      const at = (y * width + x) * 4;
+      const along = way.reduce((sum, value, c) => sum + value * (data[at + c] - from[c]), 0);
+      if (along / length < 0.4) continue;
+      if (first < 0) first = x;
+      last = x;
+    }
+    return [first, last];
+  });
+  // Bands of rows with ink, from the top down.
+  const bands: [number, number][] = [];
+  rows.forEach(([first], y) => {
+    if (first < 0) return;
+    const last = bands[bands.length - 1];
+    if (last && last[1] === y - 1) last[1] = y;
+    else bands.push([y, y]);
+  });
+  if (bands.length === 0) return null;
+  const tall = ([first, last]: [number, number]) => last - first;
+  const highest = Math.max(...bands.map(tall));
+  if (bands.length > 1 && bands[0][0] === 0 && tall(bands[0]) < highest) bands.shift();
+  const end = bands.length - 1;
+  if (end > 0 && bands[end][1] === height - 1 && tall(bands[end]) < highest) bands.pop();
+  const [top, bottom] = [bands[0][0], bands[bands.length - 1][1]];
+  let [left, right] = [width, -1];
+  for (let y = top; y <= bottom; y += 1) {
+    if (rows[y][0] < 0) continue;
+    left = Math.min(left, rows[y][0]);
+    right = Math.max(right, rows[y][1]);
+  }
+  return [left, top, right + 1, bottom + 1];
+}
+
+/**
+ * Where a line read from a picture goes, from its letters there: `onPage` as the page has them in
+ * `shown.box`, and `level` the same turned to read level. Null when they tell nothing sure.
+ */
+function inkPlace(
+  run: TextRun,
+  shown: { text: string; box: Box },
+  onPage: Pixels,
+  level: Pixels,
+  font: TextEditAnnotation["font"],
+  size: number,
+): { fontSize: number; x: number; baseline: number; width: number } | null {
+  const [x1, y1, x2, y2] = shown.box;
+  const perPoint = onPage.width / (x2 - x1);
+  const area = inkArea(level);
+  const ink = measureInk(shown.text, font);
+  if (!area || !(perPoint > 0) || ink.height <= 0.2) return null;
+  const [left, top, , bottom] = area.map((pixels) => pixels / perPoint);
+  let [fontSize, { x, baseline, width }] = [size, run];
+  // As tall as the letters, never taller.
+  const inked = Math.round(((bottom - top) / ink.height) * 2) / 2;
+  if (inked < size && inked > size * 0.5) fontSize = inked;
+  const most = run.fontSize * 0.5;
+  // Its first letter begins before where it was read to start: so does the new text.
+  const early = !run.turn
+    ? x - (x1 + left)
+    : run.turn === 90
+      ? baseline - (y1 + left)
+      : y2 - left - baseline;
+  if (early > 0.25 && early < most && run.text.startsWith(shown.text)) {
+    width += early;
+    if (!run.turn) x -= early;
+    else baseline += run.turn === 90 ? -early : early;
+  }
+  // On the line the letters stand on: as far above the lowest ink as the font reaches below it.
+  const below = ink.below * fontSize;
+  const line = !run.turn
+    ? y2 - bottom + below
+    : run.turn === 90
+      ? x1 + bottom - below
+      : x2 - bottom + below;
+  const was = run.turn ? x : baseline;
+  if (Math.abs(line - was) < most) {
+    if (run.turn) x = line;
+    else baseline = line;
+  }
+  return { fontSize, x, baseline, width };
+}
+
+/** Letters of text that runs up (90) or down (270) the page, turned to stand level. */
+function levelLetters({ data, width, height }: Pixels, turn: 90 | 270): Pixels {
+  const level = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      // Up the page turns a quarter round to the right, down the page to the left.
+      const [toX, toY] = turn === 90 ? [height - 1 - y, x] : [y, width - 1 - x];
+      const from = (y * width + x) * 4;
+      const to = (toY * height + toX) * 4;
+      for (let channel = 0; channel < 4; channel += 1) level[to + channel] = data[from + channel];
+    }
+  }
+  return { data: level, width: height, height: width };
 }
 
 const idOfRun = (page: number, run: TextRun) =>
@@ -86,6 +213,8 @@ export function pageItems(page: number, runs: TextRun[], objects: PageObject[]):
     standIn: { id: object.id, page, kind: "image", color: "#000000", box: object.box, src: "" },
   }));
   for (const run of runs) {
+    // Text that runs up or down the page is moved as it looks: the object made of it does that.
+    if (run.turn) continue;
     let id = idOfRun(page, run);
     while (seen.has(id)) id += "-";
     seen.add(id);
@@ -243,7 +372,6 @@ export function isRunReplaced(
   /** Its words, when known: then it is replaced only when all of them are. */
   words: readonly RunWord[] | null = run.words ?? null,
 ): boolean {
-  const y = run.baseline + run.fontSize * 0.2;
   const coverOf = (item: Annotation) =>
     item.kind === "textEdit"
       ? item.cover
@@ -251,11 +379,17 @@ export function isRunReplaced(
         item.kind === "image" && run.read
         ? item.lifted?.box
         : undefined;
-  const covered = (x: number) =>
+  const coveredAt = (x: number, y: number) =>
     annotations.filter((item) => {
       const cover = coverOf(item);
       return cover && x >= cover[0] && x <= cover[2] && y >= cover[1] && y <= cover[3];
     });
+  // Text that runs up or down the page is replaced as a whole.
+  if (run.turn) {
+    return coveredAt((run.box[0] + run.box[2]) / 2, (run.box[1] + run.box[3]) / 2).length > 0;
+  }
+  const y = run.baseline + run.fontSize * 0.2;
+  const covered = (x: number) => coveredAt(x, y);
   if (words?.length) return words.every((word) => covered((word.x + word.end) / 2).length > 0);
   return covered(run.x + run.width / 2).some((item) => {
     if (item.kind !== "textEdit") return true;

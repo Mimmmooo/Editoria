@@ -199,6 +199,12 @@ export interface TextEditAnnotation extends AnnotationBase, TextFormatting {
    * did. `below` and `above` are how far it reaches from the baseline.
    */
   tail?: { text: string; src: string; gap: number; width: number; below: number; above: number };
+  /**
+   * Text that runs up the page (90) or down it (270) instead of across it: everything above is as
+   * for text that runs across, turned that many degrees anticlockwise around (`x`, `baseline`).
+   * `cover` is where the old letters stood on the page, as it is.
+   */
+  turn?: 90 | 270;
 }
 
 export type Annotation =
@@ -663,18 +669,47 @@ export function annotationBounds(annotation: Annotation): Box {
 
 /** Where replaced text stands now; the place of the original when its text was deleted. */
 function textEditBounds(annotation: TextEditAnnotation): Box {
-  const { cover, text, x, baseline, fontSize, tail } = annotation;
+  const { cover, text, x, baseline, fontSize, tail, turn } = annotation;
   if (!text.trim() && !tail) return cover;
   const [below, above] = BENGALI.test(text) ? [0.35, 1.12] : [0.28, 0.95];
-  const width = annotation.width ?? annotation.fitWidth ?? cover[2] - cover[0] - 2;
+  // Text that runs up or down the page is as long as the old one was high or wide.
+  const width =
+    annotation.width ??
+    annotation.fitWidth ??
+    (turn ? cover[3] - cover[1] : cover[2] - cover[0]) - 2;
   const places = editLinePlaces(annotation);
   const last = places[places.length - 1][1];
-  return [
-    x - 1,
-    last - Math.max(fontSize * below, tail?.below ?? 0),
-    x + width + 1,
-    baseline + Math.max(fontSize * above, tail?.above ?? 0),
-  ];
+  return turnedBox(
+    [
+      x - 1,
+      last - Math.max(fontSize * below, tail?.below ?? 0),
+      x + width + 1,
+      baseline + Math.max(fontSize * above, tail?.above ?? 0),
+    ],
+    turn,
+    [x, baseline],
+  );
+}
+
+/**
+ * The box around `box` turned `turn` degrees anticlockwise around `pivot`: where text that runs
+ * up or down the page stands. The box itself for text that runs across.
+ */
+export function turnedBox(box: Box, turn: number | undefined, [px, py]: Point): Box {
+  if (!turn) return box;
+  const radians = (turn * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(radians), Math.sin(radians)];
+  const corners = [
+    [box[0], box[1]],
+    [box[2], box[1]],
+    [box[0], box[3]],
+    [box[2], box[3]],
+  ].map(([x, y]): Box => {
+    const [dx, dy] = [x - px, y - py];
+    const [tx, ty] = [px + dx * cos - dy * sin, py + dx * sin + dy * cos];
+    return [tx, ty, tx, ty];
+  });
+  return unionBoxes(corners);
 }
 
 const shiftBox = (box: Box, dx: number, dy: number): Box => [
@@ -1067,11 +1102,25 @@ export interface DetectedFont {
 const MONO_NAME =
   /courier|mono|nimbus ?mon|consol|menlo|inconsolata|lucida ?console|andale|cousine/i;
 const SERIF_NAME =
-  /times|nimbus ?rom|georgia|garamond|cambria|palatino|book ?antiqua|minion|baskerville|caslon|didot|bodoni|merriweather|playfair|lora|crimson|charter|century ?schoolbook|constantia|perpetua|rockwell|lucida ?bright|caladea|tinos|gelasio|cormorant|libre ?baskerville|serif/i;
+  /times|nimbus ?rom|georgia|garamond|cambria|palatino|book ?antiqua|minion|baskerville|caslon|didot|bodoni|merriweather|playfair|lora|crimson|charter|century ?schoolbook|constantia|perpetua|rockwell|lucida ?bright|caladea|tinos|gelasio|cormorant|libre ?baskerville|libertin|slab|zilla|arvo|bitter|rokkitt|cardo|vollkorn|spectral|literata|charis|gentium|hoefler|cochin|iowan|sabon|bookman|utopia|stix|cmr\d|lmroman|computer ?modern|serif/i;
 
 /** Common sans-serif fonts, including the open fonts LibreOffice uses in place of Office ones. */
 const SANS_NAME =
-  /arial|helvetica|calibri|carlito|aptos|verdana|tahoma|segoe|roboto|inter|lato|montserrat|arimo|liberation ?sans|dejavu ?sans|noto ?sans|open ?sans|source ?sans|poppins|nunito|raleway|ubuntu|futura|avenir|gill ?sans|century ?gothic|trebuchet|candara|corbel|franklin|myriad|frutiger|univers|sf ?pro|san ?francisco|lucida ?grande|lucida ?sans/i;
+  /arial|helvetica|calibri|carlito|aptos|verdana|tahoma|segoe|roboto|inter|lato|montserrat|arimo|liberation ?sans|dejavu ?sans|noto ?sans|open ?sans|source ?sans|poppins|nunito|raleway|ubuntu|futura|avenir|gill ?sans|century ?gothic|trebuchet|candara|corbel|franklin|myriad|frutiger|univers|sf ?pro|san ?francisco|lucida ?grande|lucida ?sans|biolinum|cabin|karla|rubik|manrope|figtree|jost|work ?sans|ibm ?plex ?sans|fira ?sans|pt ?sans|dm ?sans|public ?sans|mulish|quicksand|lexend|outfit|urbanist|overpass|oswald|archivo|barlow|cmss\d|lmsans/i;
+
+/**
+ * The kind of a font, from a name such as "ABCDEF+Georgia-BoldItalic", when the name tells it.
+ * Null for names it does not know.
+ */
+export function familyOfName(name: string | undefined): FontFamily | null {
+  const clean = (name ?? "").replace(/^[A-Z]{6}\+/, "");
+  if (!clean) return null;
+  if (MONO_NAME.test(clean)) return "mono";
+  if (/sans/i.test(clean)) return "sans";
+  if (SERIF_NAME.test(clean)) return "serif";
+  if (SANS_NAME.test(clean)) return "sans";
+  return null;
+}
 
 /**
  * Font family and style of PDF text, from the embedded font's name (such as
@@ -1084,13 +1133,7 @@ export function detectFont(
   flags: { bold?: boolean; black?: boolean; italic?: boolean } = {},
 ): DetectedFont {
   const clean = (name ?? "").replace(/^[A-Z]{6}\+/, "");
-  let family: FontFamily;
-  if (!clean) family = fontFamilyFromCss(cssFamily);
-  else if (MONO_NAME.test(clean)) family = "mono";
-  else if (/sans/i.test(clean)) family = "sans";
-  else if (SERIF_NAME.test(clean)) family = "serif";
-  else if (SANS_NAME.test(clean)) family = "sans";
-  else family = fontFamilyFromCss(cssFamily);
+  const family = familyOfName(clean) ?? fontFamilyFromCss(cssFamily);
   return {
     family,
     bold:

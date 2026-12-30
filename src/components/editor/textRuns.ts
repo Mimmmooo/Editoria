@@ -1,4 +1,4 @@
-import { detectFont, unionBoxes } from "../../lib/annotations";
+import { detectFont, familyOfName, turnedBox, unionBoxes } from "../../lib/annotations";
 import type { Box, FontFamily } from "../../lib/annotations";
 import type { ActualTextSource } from "../../lib/convert/actualText";
 import { joinBanglaPieces, drawnText } from "../../lib/convert/banglaPieces";
@@ -10,6 +10,7 @@ import { joinLinePieces } from "../../lib/linePieces";
 import { measureInk } from "../../lib/measureText";
 import { offLevel } from "../../lib/ocr/frames";
 import { needsRecognition, recognizePage } from "../../lib/ocr/ocr";
+import { lookOfText } from "../../lib/ocr/textLook";
 import { LEGACY_BANGLA_FONT, hasBrokenBangla, withFittedSizes } from "../../lib/ocr/ocrLines";
 import type { OcrLine } from "../../lib/ocr/ocrLines";
 import { readPictureText } from "../../lib/ocr/pictureText";
@@ -48,6 +49,41 @@ export interface TextRun {
   read?: boolean;
   /** Its words and where they stand, when that is known. */
   words?: RunWord[];
+  /**
+   * Text that runs up the page (90) or down it (270), turned that many degrees anticlockwise
+   * around (`x`, `baseline`); `width` is its length. It is replaced as a whole line.
+   */
+  turn?: 90 | 270;
+}
+
+/** The kind of each font taken from a PDF, by the name it is loaded under, once it is known. */
+const kindsOfFaces = new Map<string, FontFamily | null>();
+
+/**
+ * Whether a font of the PDF is a serif, sans-serif or monospaced one, from how its letters look:
+ * its name does not always tell, and PDFs often do not say. The text is drawn in it and compared
+ * with the standard fonts, as letters in pictures are. Null when the text is too short to tell.
+ */
+function kindOfFace(face: string, text: string): FontFamily | null {
+  if (kindsOfFaces.has(face)) return kindsOfFaces.get(face)!;
+  const sample = text.trim().slice(0, 40);
+  if ((sample.match(/[A-Za-z]/g) ?? []).length < 4) return null;
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  const font = `40px "${face.replace(/["\\]/g, "")}"`;
+  context.font = font;
+  canvas.width = Math.min(4000, Math.ceil(context.measureText(sample).width) + 40);
+  canvas.height = 100;
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#000000";
+  context.font = font;
+  context.fillText(sample, 20, 65);
+  const kind = lookOfText(sample, context.getImageData(0, 0, canvas.width, canvas.height))?.font;
+  canvas.width = 0;
+  kindsOfFaces.set(face, kind ?? null);
+  return kind ?? null;
 }
 
 /** Lines read from the page's picture, for pages whose letters are only shapes. */
@@ -57,14 +93,72 @@ async function recognizedRuns(page: PDFPageProxy): Promise<TextRun[]> {
   return runsOfLines(page, (await recognizePage(page)).lines);
 }
 
+/** Which quarter turn a line read from a picture runs at: up (90) or down (270) the page. */
+function quarterTurnOf(angle = 0): 90 | 270 | undefined {
+  const way = ((angle % 360) + 360) % 360;
+  if (Math.abs(way - 90) < 8) return 90;
+  if (Math.abs(way - 270) < 8) return 270;
+  return undefined;
+}
+
 async function runsOfLines(page: PDFPageProxy, all: OcrLine[]): Promise<TextRun[]> {
-  // Only level text can be replaced in place.
+  // Level text, and text that runs up or down the page, can be replaced in place.
   const lines = all.filter((line) => offLevel(line.angle) < 8 && !line.stacked);
+  const turned = all.filter((line) => !line.stacked && quarterTurnOf(line.angle));
   const [originX, originY] = page.view;
   await Promise.all([
     ensureWebFontsFor("ক", { font: "serif" }),
     ensureWebFontsFor("a", { font: "serif" }),
   ]);
+  const level = runsOfLevelLines(lines, originX, originY);
+  if (turned.length === 0) return level;
+  return [...level, ...runsOfTurnedLines(turned, originX, originY)];
+}
+
+/** Lines read from a picture that run up or down the page, as lines to replace whole. */
+function runsOfTurnedLines(lines: OcrLine[], originX: number, originY: number): TextRun[] {
+  // Sizes are fitted to the lines as they read: their height is how wide they are on the page.
+  const sizes = withFittedSizes(
+    lines.map((line) => ({
+      ...line,
+      box: [0, 0, line.box[3] - line.box[1], line.box[2] - line.box[0]] as Box,
+    })),
+    (text) => measureInk(text, "serif"),
+  ).map((line) => line.size);
+  return lines.map((read, index): TextRun => {
+    const line = { ...read, size: sizes[index] };
+    const turn = quarterTurnOf(line.angle)!;
+    // Letters reach a little past both ends of what was read, as a Q's tail does.
+    const ends = line.size * 0.35;
+    const box: Box = [
+      line.box[0] + originX - 1.5,
+      line.box[1] + originY - ends,
+      line.box[2] + originX + 1.5,
+      line.box[3] + originY + ends,
+    ];
+    // The letters stand on their baseline, with what hangs below it on the other side: the line
+    // starts at the bottom right of what was read when it runs up, at the top left when it runs
+    // down.
+    const hangs = BENGALI.test(line.text) || /[gjpqy,;]/.test(line.text);
+    const below = Math.min(line.size * (hangs ? 0.22 : 0.02), (line.box[2] - line.box[0]) / 3);
+    return {
+      text: line.text,
+      box,
+      x: turn === 90 ? line.box[2] + originX - below : line.box[0] + originX + below,
+      width: line.width,
+      baseline: turn === 90 ? line.box[1] + originY : line.box[3] + originY,
+      fontSize: line.size,
+      font: "serif",
+      bold: false,
+      italic: false,
+      color: line.color,
+      read: true,
+      turn,
+    };
+  });
+}
+
+function runsOfLevelLines(lines: OcrLine[], originX: number, originY: number): TextRun[] {
   return withFittedSizes(lines, (text) => measureInk(text, "serif")).map((line) => ({
     text: line.text,
     box: [
@@ -173,6 +267,16 @@ export const untilVisible = (element: Element, signal: AbortSignal) =>
 const isUpright = ([a, b, c, d]: number[]) =>
   Math.abs(b) <= 0.01 && Math.abs(c) <= 0.01 && a > 0 && d > 0;
 
+/** Text turned a quarter round, unmirrored: up the page (90) or down it (270). */
+const turnOf = ([a, b, c, d]: number[]): 90 | 270 | undefined => {
+  if (Math.abs(a) > 0.01 || Math.abs(d) > 0.01 || Math.abs(Math.abs(b) - Math.abs(c)) > 0.01) {
+    return undefined;
+  }
+  if (b > 0 && c < 0) return 90;
+  if (b < 0 && c > 0) return 270;
+  return undefined;
+};
+
 const overlaps = (a: Box, b: Box) =>
   Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 &&
   Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 2;
@@ -207,9 +311,12 @@ export async function loadTextRuns(
   for (const item of content.items) {
     if (!("str" in item) || !item.str.trim()) continue;
     const color = colors?.colorOf(item.str);
-    const [, , , d, e, f] = item.transform as number[];
-    if (!isUpright(item.transform as number[])) continue;
-    const fontSize = d;
+    const [, b, , d, e, f] = item.transform as number[];
+    const turn = isUpright(item.transform as number[])
+      ? undefined
+      : turnOf(item.transform as number[]);
+    if (!isUpright(item.transform as number[]) && !turn) continue;
+    const fontSize = turn ? Math.abs(b) : d;
     let fontObject: PdfFontObject | undefined;
     try {
       if (page.commonObjs.has(item.fontName)) {
@@ -220,7 +327,8 @@ export async function loadTextRuns(
     }
     // Invisible text over a picture: the picture itself is read instead, for size and colour.
     if (fontObject?.name && READ_TEXT_FONT.test(fontObject.name)) continue;
-    if (fontObject?.name) fontNames.add(fontObject.name);
+    // Only text that runs across tells whether the page must be read from its picture.
+    if (fontObject?.name && !turn) fontNames.add(fontObject.name);
     const detected = detectFont(
       fontObject?.name,
       content.styles[item.fontName]?.fontFamily,
@@ -229,34 +337,53 @@ export async function loadTextRuns(
     // Bangla vowel signs and marks reach further above, below and past the ends of the line
     // than Latin letters.
     const [below, above, side] = BENGALI.test(item.str) ? [0.35, 1.12, 0.12] : [0.28, 0.95, 0];
-    const box: Box = [
-      e - 1 - fontSize * side,
-      f - fontSize * below,
-      e + item.width + 1 + fontSize * side,
-      f + fontSize * above,
-    ];
+    const box: Box = turnedBox(
+      [
+        e - 1 - fontSize * side,
+        f - fontSize * below,
+        e + item.width + 1 + fontSize * side,
+        f + fontSize * above,
+      ],
+      turn,
+      [e, f],
+    );
     if (hidden(box)) continue;
+    // Joined letters of Bangla need the rules of a full font, which PDFs leave out.
+    const face = NEEDS_SHAPING.test(item.str) ? null : await loadDocumentFont(fontObject);
+    // A font whose name does not tell its kind: its letters do. Letters it lacks are typed in a
+    // font of that kind, so they must not be sans-serif in a serif line.
+    if (face && !familyOfName(fontObject?.name)) {
+      detected.family = kindOfFace(face, item.str) ?? detected.family;
+    }
     runs.push({
       text: item.str,
       box,
       x: e,
       width: item.width,
       fontName: fontObject?.name,
-      // Joined letters of Bangla need the rules of a full font, which PDFs leave out.
-      face: NEEDS_SHAPING.test(item.str) ? null : await loadDocumentFont(fontObject),
+      face,
       baseline: f,
       fontSize,
       font: detected.family,
       bold: detected.bold,
       italic: detected.italic,
       color,
+      ...(turn && { turn }),
     });
   }
+  // Short lines tell too little: they take the kind found in longer lines of the same font.
+  for (const run of runs) {
+    const kind = run.face && !familyOfName(run.fontName) && kindsOfFaces.get(run.face);
+    if (kind) run.font = kind;
+  }
   const borders = readShapes(fnArray, argsArray).segments;
+  // Text that runs up or down the page stays as its pieces, and apart from what runs across.
+  const turned = runs.filter((run) => run.turn);
+  const level = runs.filter((run) => !run.turn);
   // One line of Bangla often comes in many pieces; it is replaced as a whole.
-  const bangla: TextRun[] = runs.some((run) => BENGALI.test(run.text))
+  const bangla: TextRun[] = level.some((run) => BENGALI.test(run.text))
     ? joinBanglaPieces(
-        runs.map((run) => ({ ...run, y: run.baseline, size: run.fontSize })),
+        level.map((run) => ({ ...run, y: run.baseline, size: run.fontSize })),
         drawn,
         (one, other) =>
           one.fontName === other.fontName ||
@@ -273,27 +400,48 @@ export async function loadTextRuns(
           },
         },
       )
-    : runs;
+    : level;
   // So does a line with ligatures.
   const joined: TextRun[] = joinLinePieces(bangla, drawn, borders);
   const text = joined.map((run) => run.text).join(" ");
   const broken = hasBrokenBangla(text);
-  if (!broken && !(await needsRecognition(page, text, [...fontNames]))) return joined;
+  if (!broken && !(await needsRecognition(page, text, [...fontNames]))) {
+    return [...joined, ...turned];
+  }
   await beforeRecognizing?.();
   const read = await recognizedRuns(page);
   // Text whose letters are unknown gives way to what was read; real text stays as it is.
   const legacy = [...fontNames].some((name) => LEGACY_BANGLA_FONT.test(name));
   if (broken && read.length > 0) {
     // Broken Bangla is read from the page instead; other text stays as it is, with its fonts.
-    const bangla = read.filter((line) => BENGALI.test(line.text));
+    // What is read keeps the name of the PDF's font there, to be typed in that font or its
+    // look-alike, but not a font of the old Bangla keyboards: those hold other letters.
+    const bangla = read
+      .filter((line) => BENGALI.test(line.text))
+      .map((line) => {
+        const under = joined.find(
+          (run) =>
+            run.fontName &&
+            BENGALI.test(run.text) &&
+            !LEGACY_BANGLA_FONT.test(run.fontName) &&
+            overlaps(line.box, run.box),
+        );
+        return under ? { ...line, fontName: under.fontName } : line;
+      });
     const others = joined.filter(
       (run) => !BENGALI.test(run.text) && !bangla.some((line) => overlaps(line.box, run.box)),
     );
     const rest = read.filter(
       (line) => !BENGALI.test(line.text) && !others.some((run) => overlaps(line.box, run.box)),
     );
-    return [...bangla, ...rest, ...others];
+    // Turned Bangla is broken as well, and is not read.
+    return [...bangla, ...rest, ...others, ...turned.filter((run) => !BENGALI.test(run.text))];
   }
   const real = legacy || /[\ue000-\uf8ff\ufffd]/.test(text) ? [] : joined;
-  return [...read.filter((run) => !real.some((other) => overlaps(run.box, other.box))), ...real];
+  const realTurned = legacy ? [] : turned.filter((run) => !/[\ue000-\uf8ff\ufffd]/.test(run.text));
+  return [
+    ...read.filter((run) => !real.some((other) => overlaps(run.box, other.box))),
+    ...real,
+    ...realTurned.filter((run) => !read.some((other) => overlaps(run.box, other.box))),
+  ];
 }

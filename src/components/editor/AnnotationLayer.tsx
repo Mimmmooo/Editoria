@@ -985,8 +985,9 @@ export default function AnnotationLayer({
   const runWords = useRef(new WeakMap<TextRun, RunWord[] | null>());
   const findingWords = useRef<Promise<void> | null>(null);
   const [, setWordsFound] = useState(0);
+  // Text that runs up or down the page is opened as a whole line: its words are not chosen.
   const wordsOf = (run: TextRun): RunWord[] | null =>
-    run.words ?? runWords.current.get(run) ?? null;
+    run.turn ? null : (run.words ?? runWords.current.get(run) ?? null);
   /** Which word of a line is at `x`, by the widths of its words, when the page cannot tell. */
   const guessWordAt = (run: TextRun, x: number): number => {
     const words = run.text.trim().split(/\s+/);
@@ -1008,7 +1009,9 @@ export default function AnnotationLayer({
   useEffect(() => {
     if (tool !== "editText" || !editableRuns) return;
     const runs = editableRuns;
-    const missing = runs.filter((run) => !run.words && !run.read && !runWords.current.has(run));
+    const missing = runs.filter(
+      (run) => !run.words && !run.read && !run.turn && !runWords.current.has(run),
+    );
     if (missing.length === 0) return;
     let cancelled = false;
     findingWords.current = lettersOfLines(page, runs)
@@ -1060,7 +1063,13 @@ export default function AnnotationLayer({
 
   /** The words between where a drag started and where it is now. */
   const chosenBetween = ({ anchor, focus }: { anchor: Spot; focus: Spot }) =>
-    partsBetween(anchor, focus, choosable, (line) => wordsOf(line)?.length ?? 0);
+    partsBetween(
+      anchor,
+      // Lines that run up or down the page are not chosen with others.
+      focus.run.turn ? anchor : focus,
+      choosable.filter((run) => !run.turn),
+      (line) => wordsOf(line)?.length ?? 0,
+    );
 
   /** Chosen words being opened; a newer choice takes their place. */
   const openingWords = useRef<object | null>(null);
@@ -1076,6 +1085,10 @@ export default function AnnotationLayer({
     if (!chosen) {
       // A click: the word under it, once the words of its line are known.
       const { run } = anchor;
+      if (run.turn) {
+        openingWords.current = null;
+        return openRun(run, base, start, editableRuns);
+      }
       if (!run.words && !run.read && !runWords.current.has(run)) await findingWords.current;
       if (openingWords.current !== token) return;
       const words = wordsOf(run);
@@ -1383,12 +1396,14 @@ export default function AnnotationLayer({
 
     if (lines.length === 1) {
       const text = lineTexts[0];
+      // How far before its words a line read from a picture starts, where its letters do.
+      const early = lead.shown.x - edit.x;
       const annotation: TextEditAnnotation = {
         ...edit,
-        x: starts[0],
+        x: starts[0] - early,
         text,
         originalText: originals[0],
-        fitWidth: fitOf(1),
+        fitWidth: fitOf(1) + early,
       };
       let narrower: Narrower | undefined;
       if (alone && restText) {
@@ -1403,10 +1418,10 @@ export default function AnnotationLayer({
           alone: usable && {
             ...annotation,
             ...coverOf(editOfRun({ ...alone.chosen, ...alone.shown }, usable, base)),
-            x: alone.shown.x,
+            x: alone.shown.x - early,
             text: chosenText,
             originalText: originalOf(lastChosen),
-            fitWidth: width,
+            fitWidth: width + early,
           },
           // A little narrower or wider than the old words, the gap after them hardly changes.
           room: [
@@ -2237,7 +2252,7 @@ export default function AnnotationLayer({
     if (current?.mode === "crop") return;
     if (current?.mode === "words") {
       // Worked out now: what is shown may not have caught up with the last move yet.
-      const parts = current.moved ? chosenBetween(current) : null;
+      const parts = current.moved && !current.anchor.run.turn ? chosenBetween(current) : null;
       setChoice(null);
       // A click beside the text chooses nothing.
       if (current.moved || !current.beside) void openChosen(current, parts);
@@ -2713,9 +2728,13 @@ export default function AnnotationLayer({
       annotation.kind === "text" ? textWidth(annotation.text, annotation.fontSize, format) : 0;
     const stretch = annotation.kind === "textEdit" ? editStretch(annotation) : 1;
     const placed = annotation.kind === "textEdit" ? measuredLayout(annotation) : null;
+    // Text that runs up or down the page: laid out as across, then turned around its start.
+    const turn = annotation.kind === "textEdit" ? annotation.turn : undefined;
+    const pivot = turn ? toView([annotation.x, (annotation as TextEditAnnotation).baseline]) : null;
     return (
       <g
         key={annotation.id}
+        transform={pivot ? `rotate(${-turn!} ${pivot[0]} ${pivot[1]})` : undefined}
         fill={annotation.color}
         fontFamily={css.fontFamily}
         fontWeight={css.fontWeight}
@@ -2838,17 +2857,23 @@ export default function AnnotationLayer({
     const padding = 3;
     // A passage: its lines as far apart as on the page, the first starting further right.
     const lineHeight = annotation.lineGap ? annotation.lineGap / annotation.fontSize : undefined;
+    const left = x - (edge + padding) * stretch;
+    const top =
+      y -
+      edge -
+      baselineDepth(annotation.fontSize, {
+        ...format,
+        lineHeight: lineHeight ?? format.lineHeight,
+      }) *
+        scale;
+    // Text that runs up or down the page is typed turned as it stands, around its start.
+    const turning = annotation.turn
+      ? `translate(${x - left}px, ${y - top}px) rotate(${-annotation.turn}deg) translate(${left - x}px, ${top - y}px)`
+      : "";
     return {
-      left: x - (edge + padding) * stretch,
-      top:
-        y -
-        edge -
-        baselineDepth(annotation.fontSize, {
-          ...format,
-          lineHeight: lineHeight ?? format.lineHeight,
-        }) *
-          scale,
-      transform: stretch !== 1 ? `scaleX(${stretch})` : undefined,
+      left,
+      top,
+      transform: [turning, stretch !== 1 ? `scaleX(${stretch})` : ""].join(" ").trim() || undefined,
       transformOrigin: "0 0",
       ...(lineHeight && { lineHeight }),
       ...(annotation.indent && { textIndent: (annotation.indent * scale) / stretch }),
@@ -2881,7 +2906,8 @@ export default function AnnotationLayer({
     const box =
       annotation.kind === "text"
         ? boxToView(annotationBounds({ ...annotation, text: value || " ", width: widthInPoints }))
-        : boxToView(annotationBounds({ ...annotation, text: value }));
+        : // The field is turned as a whole (see inPlace): it is as large as the text unturned.
+          boxToView(annotationBounds({ ...annotation, text: value, turn: undefined }));
     return {
       left: box.left,
       top: box.top,

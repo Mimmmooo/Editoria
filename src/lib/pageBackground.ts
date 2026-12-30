@@ -32,6 +32,19 @@ export interface PageLine {
   fontSize: number;
   /** The pieces the line came in, when there are several. */
   pieces?: PageLine[];
+  /** Turned this many degrees anticlockwise around (`x`, `baseline`): it runs up or down. */
+  turn?: number;
+  /** Read from a picture: its box tells only about where the letters are. */
+  read?: boolean;
+}
+
+/** A point of the page as it stands along a line that runs up or down the page. */
+function alongLine([x, y]: readonly [number, number], line: PageLine): [number, number] {
+  if (!line.turn) return [x, y];
+  const radians = (line.turn * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(radians), Math.sin(radians)];
+  const [dx, dy] = [x - line.x, y - line.baseline];
+  return [line.x + dx * cos + dy * sin, line.baseline - dx * sin + dy * cos];
 }
 
 /** How to hide letters: a picture of the page without them, shown only where they stood. */
@@ -52,6 +65,8 @@ export interface PageCover extends Backdrop {
   painted: boolean;
   /** The old letters as they look on the page, when they are part of a picture. */
   letters?: ImageData;
+  /** The line `letters` shows, which can be a part of the line being changed: its text and box. */
+  lettersOf?: { text: string; box: Box };
   /** Nothing can be seen of the line, such as old text under an edit that was saved. */
   hidden: boolean;
   /** Some of the line's pieces can be seen and others not: they are lines of their own. */
@@ -111,11 +126,12 @@ export function withoutGlyphs<G extends PageGlyph>(
  * start in the same place it is the last one drawn, as edits are written over the old text.
  */
 export function lineOfLetter<L extends PageLine>(
-  [x, y]: readonly [number, number],
+  point: readonly [number, number],
   lines: readonly L[],
 ): L | undefined {
   let owner: L | undefined;
   for (const line of lines) {
+    const [x, y] = alongLine(point, line);
     const bangla = BENGALI.test(line.text);
     const along = line.fontSize * 0.02;
     if (Math.abs(y - line.baseline) > line.fontSize * (bangla ? 0.4 : 0.2)) continue;
@@ -131,6 +147,7 @@ export function withCopies<L extends PageLine>(line: L, lines: readonly L[]): L[
   const copies = lines.filter(
     (other) =>
       other !== line &&
+      (other.turn ?? 0) === (line.turn ?? 0) &&
       other.text.trim() === line.text.trim() &&
       Math.abs(other.x - line.x) < near &&
       Math.abs(other.baseline - line.baseline) < near,
@@ -145,6 +162,7 @@ export function hasLineOver<L extends PageLine>(line: L, lines: readonly L[]): b
     .slice(lines.indexOf(line) + 1)
     .some(
       (other) =>
+        (other.turn ?? 0) === (line.turn ?? 0) &&
         Math.abs(other.baseline - line.baseline) < near &&
         Math.min(other.x + other.width, line.x + line.width) - Math.max(other.x, line.x) > near,
     );
@@ -267,6 +285,36 @@ export function paintOutLetters(pixels: Pixels): Uint8ClampedArray<ArrayBuffer> 
     }
   }
   return out;
+}
+
+/**
+ * A line's box, in pixels, grown to take in whole the letters that its ends cut through: boxes of
+ * text read from pictures can start and end inside a letter. It grows along the line by the
+ * columns (rows, for a line that runs up or down) that carry ink on from the cut, `most` at most:
+ * also the faint ones at the soft edge of a letter.
+ */
+function withCutLetters(
+  { data, width, height }: Pixels,
+  [x1, y1, x2, y2]: Box,
+  background: string,
+  level: boolean,
+  most: number,
+): Box {
+  const paper = [1, 3, 5].map((at) => parseInt(background.slice(at, at + 2), 16));
+  const [across, end] = level ? [[y1, y2], width] : [[x1, x2], height];
+  const inked = (along: number, faint = 60) => {
+    for (let other = across[0]; other < across[1]; other += 1) {
+      const at = ((level ? other : along) * width + (level ? along : other)) * 4;
+      const [r, g, b] = [data[at], data[at + 1], data[at + 2]];
+      if (Math.hypot(r - paper[0], g - paper[1], b - paper[2]) > faint) return true;
+    }
+    return false;
+  };
+  let [from, to] = level ? [x1, x2] : [y1, y2];
+  const [start, stop] = [from, to];
+  if (inked(start)) while (from > Math.max(0, start - most) && inked(from - 1, 30)) from -= 1;
+  if (inked(stop - 1)) while (to < Math.min(end, stop + most) && inked(to, 30)) to += 1;
+  return level ? [from, y1, to, y2] : [x1, from, x2, to];
 }
 
 /** Part of a picture. */
@@ -755,15 +803,20 @@ export async function coversFor<L extends PageLine>(
       const lineBox = shifted(toPixels(line.box), -place[0], -place[1]);
       let parts = changedParts(was, is, 2);
       const painted = parts.length === 0;
+      let own = lineBox;
       if (painted) {
         // The letters are part of a picture, or drawn as shapes: paint them out.
         const { background } = sampleTextColors(cropped(was, lineBox));
-        const beside: Box = [lineBox[2], lineBox[1], was.width, lineBox[3]];
+        if (line.read) {
+          const most = Math.ceil(line.fontSize * 0.4 * scale);
+          own = withCutLetters(was, lineBox, background, !line.turn, most);
+        }
+        const beside: Box = [own[2], own[1], was.width, own[3]];
         const reach =
           BENGALI.test(line.text) && beside[2] > beside[0]
             ? inkReach(cropped(was, beside), background, Math.ceil(line.fontSize * 0.15 * scale))
             : 0;
-        const box: Box = [lineBox[0], lineBox[1], lineBox[2] + reach, lineBox[3]];
+        const box: Box = [own[0], own[1], own[2] + reach, own[3]];
         const letters = cropped(was, box);
         const clean = new ImageData(paintOutLetters(letters), letters.width, letters.height);
         // Into the whole drawing, where lines beside it see it too.
@@ -780,7 +833,8 @@ export async function coversFor<L extends PageLine>(
       return {
         line,
         painted,
-        letters: cropped(was, lineBox),
+        letters: cropped(was, own),
+        lettersBox: toPage(shifted(own, place[0], place[1])),
         lineBox: shifted(lineBox, place[0], place[1]),
         seen: parts.map((part) => shifted(part, place[0], place[1])),
         parts: parts.map((part) => {
@@ -831,7 +885,10 @@ export async function coversFor<L extends PageLine>(
       cover: toPage(whole),
       text: sampleTextColors(all[0].letters).text,
       painted: all.some((line) => line.painted),
-      ...(first.painted && { letters: first.letters }),
+      ...(first.painted && {
+        letters: first.letters,
+        lettersOf: { text: first.line.text, box: first.lettersBox },
+      }),
       hidden: all.some(
         ({ line, painted, parts: own }) =>
           painted && (own.length === 0 || hasLineOver(line, lines)),
@@ -850,7 +907,8 @@ export async function coversFor<L extends PageLine>(
     return { lines: [cover], objects: [] };
   }
   return {
-    lines: shown.ofLines.map(({ line, painted, letters, lineBox, seen, parts }, index) => {
+    lines: shown.ofLines.map((made, index) => {
+      const { line, painted, letters, lettersBox, lineBox, seen, parts } = made;
       // The whole line and every letter of it, also those that reach out of its box.
       const whole = around(parts, lineBox);
       return {
@@ -858,7 +916,7 @@ export async function coversFor<L extends PageLine>(
         cover: toPage(whole),
         text: sampleTextColors(letters).text,
         painted,
-        ...(painted && { letters }),
+        ...(painted && { letters, lettersOf: { text: line.text, box: lettersBox } }),
         hidden: painted && (parts.length === 0 || hasLineOver(line, lines)),
         partlyHidden: !painted && hasUnseenPiece(line, lines, seen.map(toPage)),
         ...(saved && { saved: backdrop(saved.after, whole, saved.ofLines[index].parts) }),

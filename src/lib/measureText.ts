@@ -49,12 +49,16 @@ export function textWidth(text: string, fontSize: number, format: Measurable): n
 export function measureInk(
   text: string,
   font: TextFormat["font"],
-): { width: number; height: number } {
+): { width: number; height: number; below: number } {
   const size = 100;
   const width = measureText(text, size, { font, bold: false, italic: false }) / size;
   const ink = measureContext?.measureText(text);
-  if (!ink) return { width, height: 0.9 };
-  return { width, height: (ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent) / size };
+  if (!ink) return { width, height: 0.9, below: 0.2 };
+  return {
+    width,
+    height: (ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent) / size,
+    below: ink.actualBoundingBoxDescent / size,
+  };
 }
 
 /** How much wider replaced text is drawn than its font has it: as wide as the original was. */

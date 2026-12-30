@@ -60,6 +60,28 @@ export const LOOK_ALIKES: Record<string, string> = {
   "Tw Cen MT": "Jost",
   Verdana: "Open Sans",
   "Wingdings 2": "Noto Sans Symbols 2",
+  // The fonts of LibreOffice documents that the app does not have.
+  "Linux Libertine": "Crimson Text",
+  "Linux Libertine G": "Crimson Text",
+  "Linux Libertine O": "Crimson Text",
+  "Linux Biolinum": "Cabin",
+  "Linux Biolinum G": "Cabin",
+  "Linux Biolinum O": "Cabin",
+  // Bangla: the classic letter shapes, the plain ones, and those of Kohinoor's makers.
+  AdorshoLipi: "Noto Serif Bengali",
+  "Bangla MN": "Noto Serif Bengali",
+  "Bangla Sangam MN": "Noto Sans Bengali",
+  Kalpurush: "Noto Serif Bengali",
+  "Kohinoor Bangla": "Hind Siliguri",
+  "Lohit Bengali": "Noto Sans Bengali",
+  Mukti: "Noto Serif Bengali",
+  Nikosh: "Noto Serif Bengali",
+  NikoshBAN: "Noto Serif Bengali",
+  "Shonar Bangla": "Noto Serif Bengali",
+  "Siyam Rupali": "Noto Serif Bengali",
+  SolaimanLipi: "Noto Serif Bengali",
+  SutonnyOMJ: "Noto Serif Bengali",
+  Vrinda: "Noto Sans Bengali",
 };
 
 const likes = new Map<string, string[]>();

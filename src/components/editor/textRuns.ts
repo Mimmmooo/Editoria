@@ -310,7 +310,11 @@ export async function loadTextRuns(
   const fontNames = new Set<string>();
   for (const item of content.items) {
     if (!("str" in item) || !item.str.trim()) continue;
-    const color = colors?.colorOf(item.str);
+    const look = colors?.lookOf(item.str);
+    // Text drawn invisibly, as other programs put what they read over a picture, cannot be seen:
+    // the picture shows it. It is not lifted off or drawn again when the picture moves.
+    if (look?.invisible) continue;
+    const color = look?.color;
     const [, b, , d, e, f] = item.transform as number[];
     const turn = isUpright(item.transform as number[])
       ? undefined

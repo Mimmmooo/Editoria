@@ -4,6 +4,28 @@ This file is shown in the app (the **?** button → **What's new**), in the upda
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
 
+## 0.34.0 (2027-01-01)
+
+- **Save into the same file.** The new **Save** button at the top right, or Ctrl/⌘ + S, writes
+  your changes into the PDF you opened, with no new file. **Export as a new PDF…** next to it, or
+  Ctrl/⌘ + Shift + S, still keeps the PDF as it was and puts your changes in a new file. On the
+  website this works in Chrome and Edge on a computer, for a PDF opened with **Open PDF**; in the
+  app, closing a PDF with changes offers **Save** too.
+- **Notes show at the very top, for a few seconds.** "Saved", "restored" and error notes no
+  longer cover the toolbar; rest the pointer on one to keep it.
+- **Fixed:** text in some fonts lost its last letter. When the PDF's font kept that letter at
+  the end of its list, such as the g of "Psychology" in a slide, Editoria drew it in another font
+  as soon as you moved a picture or changed text on the page, so the word looked doubled. It now
+  stays in the PDF's own font.
+- **Fixed:** moving a picture that another program had read, such as a diagram or a scan saved
+  with searchable text, drew all its words again in black over the picture, so every word looked
+  doubled. The picture now moves as it is, with its words in it, and its text can still be
+  selected and searched where the picture is now, also in the exported PDF.
+- **The keyboard shortcuts are those of your keyboard**: ⌘ and ⌥ on a Mac, Ctrl and Alt on
+  Windows and Linux, in **?** → **Keyboard shortcuts** and when you rest the pointer on a button.
+  On a phone or tablet they are left out.
+- **Smaller buttons and icons on a phone**, so the bars at the top take less of the screen.
+
 ## 0.33.0 (2026-12-30)
 
 - **Change text that runs up or down the page.** With **Edit existing text**, click text that

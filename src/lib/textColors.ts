@@ -1,7 +1,8 @@
 /**
  * The fill colour each piece of a page's text is drawn in, read from pdf.js's drawing operations.
  * Sampling the rendered page instead comes out too light for small or thin letters, whose
- * pixels are mostly blended with the background.
+ * pixels are mostly blended with the background. It also tells which text is not drawn at all:
+ * the invisible text that other programs put over pictures.
  */
 
 /** The pdf.js operator numbers this reader follows (pdfjsLib.OPS). */
@@ -11,6 +12,7 @@ export interface TextColorOps {
   setFillRGBColor: number;
   setFillColorN: number;
   setFillTransparent?: number;
+  setTextRenderingMode?: number;
   showText: number;
   showSpacedText: number;
   nextLineShowText: number;
@@ -23,6 +25,7 @@ const OPS_KEYS: Array<keyof TextColorOps> = [
   "setFillRGBColor",
   "setFillColorN",
   "setFillTransparent",
+  "setTextRenderingMode",
   "showText",
   "showSpacedText",
   "nextLineShowText",
@@ -56,6 +59,16 @@ const glyphText = (glyphs: unknown): string => {
 const squash = (text: string) =>
   text.replace(/\s+/g, "").replace(/[\ufb00-\ufb06]/g, (ligature) => ligature.normalize("NFKC"));
 
+/** Text rendering modes that draw nothing: 3 is invisible, 7 only clips. */
+const UNSEEN_MODES = new Set([3, 7]);
+
+/** The look of a text item: its colour, and whether it is drawn at all. */
+export interface TextLook {
+  color: string | undefined;
+  /** Drawn invisibly, as other programs write the text they read from a picture. */
+  invisible: boolean;
+}
+
 /** Finds the colour of text items, in the order pdf.js reports them. */
 export class TextColors {
   private cursor = 0;
@@ -63,6 +76,7 @@ export class TextColors {
   private constructor(
     private readonly text: string,
     private readonly colors: Array<string | null>,
+    private readonly unseen: boolean[],
   ) {}
 
   /** Read the colours from an operator list (`page.getOperatorList()`). */
@@ -73,14 +87,18 @@ export class TextColors {
   ): TextColors {
     let text = "";
     const colors: Array<string | null> = [];
+    const unseen: boolean[] = [];
     let fill: string | null = "#000000";
-    const stack: Array<string | null> = [];
+    let mode = 0;
+    const stack: Array<[string | null, number]> = [];
     for (let index = 0; index < fnArray.length; index += 1) {
       const fn = fnArray[index];
       const args = argsArray[index] as unknown[] | null;
-      if (fn === ops.save) stack.push(fill);
-      else if (fn === ops.restore) fill = stack.length ? stack.pop()! : fill;
-      else if (fn === ops.setFillRGBColor && args && args.length >= 3) {
+      if (fn === ops.save) stack.push([fill, mode]);
+      else if (fn === ops.restore) [fill, mode] = stack.length ? stack.pop()! : [fill, mode];
+      else if (fn === ops.setTextRenderingMode && args && Number.isFinite(Number(args[0]))) {
+        mode = Number(args[0]);
+      } else if (fn === ops.setFillRGBColor && args && args.length >= 3) {
         fill = `#${hex(Number(args[0]))}${hex(Number(args[1]))}${hex(Number(args[2]))}`;
       } else if (fn === ops.setFillColorN || fn === ops.setFillTransparent) {
         // A pattern or gradient: no single colour.
@@ -93,10 +111,13 @@ export class TextColors {
       ) {
         const shown = squash(glyphText(args?.[args.length - 1] ?? args?.[0]));
         text += shown;
-        for (let count = 0; count < shown.length; count += 1) colors.push(fill);
+        for (let count = 0; count < shown.length; count += 1) {
+          colors.push(fill);
+          unseen.push(UNSEEN_MODES.has(mode));
+        }
       }
     }
-    return new TextColors(text, colors);
+    return new TextColors(text, colors, unseen);
   }
 
   /**
@@ -104,19 +125,28 @@ export class TextColors {
    * Items are looked up in order, so repeated words get the colour of their own occurrence.
    */
   colorOf(itemText: string): string | undefined {
+    return this.lookOf(itemText).color;
+  }
+
+  /**
+   * The colour of the next text item with these letters, as `colorOf`, and whether all its
+   * letters are drawn invisibly. Unknown text counts as seen.
+   */
+  lookOf(itemText: string): TextLook {
     const wanted = squash(itemText);
-    if (!wanted) return undefined;
+    if (!wanted) return { color: undefined, invisible: false };
     let at = this.text.indexOf(wanted, this.cursor);
     if (at < 0) at = this.text.indexOf(wanted);
-    if (at < 0) return undefined;
+    if (at < 0) return { color: undefined, invisible: false };
     this.cursor = at + wanted.length;
+    const invisible = this.unseen.slice(at, at + wanted.length).every(Boolean);
     // The colour most of the letters have.
     const counts = new Map<string, number>();
     for (let index = at; index < at + wanted.length; index += 1) {
       const color = this.colors[index];
-      if (!color) return undefined;
+      if (!color) return { color: undefined, invisible };
       counts.set(color, (counts.get(color) ?? 0) + 1);
     }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    return { color: [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0], invisible };
   }
 }

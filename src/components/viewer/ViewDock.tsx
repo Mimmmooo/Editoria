@@ -3,6 +3,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ArrowLeft, BookOpen, Maximize, Minimize, Minus, Plus } from "lucide-react";
 import { useAwake } from "../../hooks/useAwake";
 import { shortcutLabel } from "../../lib/hoverTips";
+import { isTouchWebsite } from "../../lib/screen";
 import { formatZoom } from "../../lib/zoom";
 
 const ZOOM_CHOICES = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -94,7 +95,7 @@ export default function ViewDock({
                 onSelect={() => onZoomTo(choice)}
               >
                 {formatZoom(choice)}
-                {choice === 1 && <kbd>{shortcutLabel("Mod+0")}</kbd>}
+                {choice === 1 && !isTouchWebsite() && <kbd>{shortcutLabel("Mod+0")}</kbd>}
               </DropdownMenu.Item>
             ))}
           </DropdownMenu.Content>

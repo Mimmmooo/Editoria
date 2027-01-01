@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Redo2,
   Printer,
+  Save,
   SquarePen,
   Share,
   ScanText,
@@ -40,7 +41,12 @@ interface ViewerToolbarProps {
   onRedo: () => void;
   /** The button with the steps made so far. */
   history: ReactNode;
+  /** Save as a new file. */
   onExport: () => void;
+  /** Save into the file the PDF is in; left out where that cannot be done. */
+  onSave?: () => void;
+  /** The file Save writes into; null when it asks where, the first time. */
+  saveInto: string | null;
   onPrint: () => void;
   onDetails: () => void;
   pageNumber: number;
@@ -75,6 +81,8 @@ export default function ViewerToolbar({
   onRedo,
   history,
   onExport,
+  onSave,
+  saveInto,
   onPrint,
   onDetails,
   pageNumber,
@@ -245,16 +253,43 @@ export default function ViewerToolbar({
             </button>
           </>
         )}
-        <button
-          className={`save-button${dirty ? " is-dirty" : ""}`}
-          aria-label={dirty ? "Export as PDF… (changes not exported yet)" : "Export as PDF…"}
-          data-shortcut="Mod+S"
-          disabled={busy}
-          onClick={onExport}
-        >
-          <Share size={17} />
-          {dirty && <span className="save-dot" aria-hidden="true" />}
-        </button>
+        {onSave && (
+          <button
+            className="tool-button export-button"
+            aria-label="Export as a new PDF…"
+            data-shortcut="Mod+Shift+S"
+            disabled={busy}
+            onClick={onExport}
+          >
+            <Share size={17} />
+          </button>
+        )}
+        {onSave ? (
+          <button
+            className={`save-button${dirty ? " is-dirty" : ""}`}
+            aria-label={
+              (saveInto ? `Save into ${saveInto}` : "Save…") +
+              (dirty ? " (changes not saved yet)" : "")
+            }
+            data-shortcut="Mod+S"
+            disabled={busy}
+            onClick={onSave}
+          >
+            <Save size={17} />
+            {dirty && <span className="save-dot" aria-hidden="true" />}
+          </button>
+        ) : (
+          <button
+            className={`save-button${dirty ? " is-dirty" : ""}`}
+            aria-label={dirty ? "Export as PDF… (changes not exported yet)" : "Export as PDF…"}
+            data-shortcut="Mod+S"
+            disabled={busy}
+            onClick={onExport}
+          >
+            <Share size={17} />
+            {dirty && <span className="save-dot" aria-hidden="true" />}
+          </button>
+        )}
         {onHide && (
           <button
             className="tool-button ribbon-toggle"

@@ -4695,23 +4695,44 @@ footer {
   color: var(--iris-strong);
 }
 
-/* Notes float over the page under the header: nothing moves when they come and go. */
+/* Notes show for a moment at the very top, over everything: nothing moves when they come and
+   go, and the toolbars stay free. */
 .toasts {
-  position: relative;
-  z-index: 60;
-  height: 0;
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .toasts > * {
   width: max-content;
-  max-width: min(720px, calc(100vw - 40px));
+  max-width: min(720px, calc(100vw - 24px));
+  margin: 0;
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  pointer-events: auto;
+  animation: toast-in 220ms var(--ease-out);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
 
 .toasts > * + * {
   margin-top: 8px;
+}
+
+.toasts > :is(.notice, .file-error):first-child {
+  margin-top: 0;
 }
 
 .notice {
@@ -5243,23 +5264,119 @@ footer {
 @media (max-width: 640px) {
   .app-header,
   .dark .app-header {
-    gap: 8px;
-    height: 54px;
-    padding: 0 10px;
+    gap: 6px;
+    height: 46px;
+    padding: 0 8px;
   }
 
   .header-actions {
-    gap: 4px;
+    gap: 2px;
+  }
+
+  /* Smaller buttons and icons on a phone, so the bars hold more and the page keeps the room. */
+  :is(.app-header, .home-corner) .icon-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .app-header .brand svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tab-label {
+    font-size: 12.5px;
   }
 
   .viewer-toolbar {
-    gap: 6px;
-    padding: 6px 10px;
+    gap: 2px;
+    padding: 4px 8px;
   }
 
   .edit-toolbar {
-    gap: 6px;
-    padding: 6px 10px;
+    gap: 2px;
+    padding: 4px 8px;
+  }
+
+  .viewer-toolbar .tool-button,
+  .edit-toolbar .tool-button {
+    min-width: 28px;
+    height: 28px;
+  }
+
+  .mode-switch button {
+    height: 26px;
+    padding: 0 8px;
+  }
+
+  .save-button {
+    width: 30px;
+    height: 28px;
+  }
+
+  .insert-button {
+    height: 28px;
+  }
+
+  .page-input {
+    width: 38px;
+    height: 26px;
+    font-size: 13px;
+  }
+
+  .toolbar-group {
+    gap: 0;
+  }
+
+  .viewer-toolbar .format-divider {
+    margin: 0 2px;
+  }
+
+  :is(
+      .app-header .icon-button,
+      .home-corner .icon-button,
+      .viewer-toolbar,
+      .edit-toolbar,
+      .mode-switch
+    )
+    svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .app-header .tab-close svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* The start screen: a smaller stack of sheets and buttons, all on the first screen. */
+  .home {
+    padding: 24px 16px 16px;
+  }
+
+  .page-stack {
+    transform: scale(0.72);
+    margin: -28px 0;
+  }
+
+  .home h1 {
+    margin: 18px 0 8px;
+    font-size: 24px;
+  }
+
+  .home p {
+    font-size: 14px;
+  }
+
+  .home-actions {
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .home-actions .primary-button,
+  .home-actions .secondary-button {
+    padding: 9px 14px;
+    font-size: 14px;
   }
 
   /* The hint takes a line of its own here; the tips of the buttons say the same. */

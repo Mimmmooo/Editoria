@@ -4,7 +4,7 @@ import type { UnsavedChangesPrompt } from "../components/UnsavedChangesDialog";
 import { logError } from "../lib/log";
 import { isDesktop } from "../lib/platform";
 import { finishTyping } from "../lib/pendingTyping";
-import { exportDocument } from "../lib/exportDocument";
+import { exportDocument, saveDocument } from "../lib/exportDocument";
 import { discardOnClose, finishKeeping, isKeeping } from "../lib/work/keeper";
 import { useDocumentStore } from "../store/documentStore";
 import type { PdfDocumentEntry } from "../store/documentStore";
@@ -153,7 +153,7 @@ export function useUnsavedChangesGuard() {
     keep();
   }, [closeDocument, keep]);
 
-  /** Export each document in turn; stop (and stay open) if any is cancelled or fails. */
+  /** Save or export each document in turn; stop (and stay open) if any is cancelled or fails. */
   const exportAll = useCallback(async () => {
     const current = pendingRef.current;
     if (!current) return;
@@ -163,7 +163,9 @@ export function useUnsavedChangesGuard() {
         const stillDirty = useDocumentStore
           .getState()
           .documents.some((doc) => doc.id === id && doc.dirty);
-        if (stillDirty && !(await exportDocument(id))) {
+        // The app saves into each file; the website downloads a new one.
+        const write = isDesktop() ? saveDocument : exportDocument;
+        if (stillDirty && !(await write(id))) {
           setPending(null);
           return;
         }

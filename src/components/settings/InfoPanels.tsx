@@ -1,7 +1,8 @@
 import changelog from "../../../CHANGELOG.md?raw";
 import { currentSystem, parseChangelog, releasesFor } from "../../lib/changelog";
 import { Download, Globe, Mail, Star } from "lucide-react";
-import { shortcutLabel } from "../../lib/hoverTips";
+import { canSaveDocument } from "../../lib/exportDocument";
+import { macKeyboard, shortcutLabel } from "../../lib/hoverTips";
 import { openLink, SUGGESTION_EMAIL } from "../../lib/links";
 import { isDesktop } from "../../lib/platform";
 import type { LinkName } from "../../lib/links";
@@ -15,53 +16,79 @@ export function WhatsNewPanel() {
   return <ReleaseList releases={RELEASES} />;
 }
 
-const SHORTCUTS: Array<{ group: string; keys: Array<[string, string]> }> = [
-  {
-    group: "Everywhere",
-    keys: [
-      ["Mod+S", "Export as PDF"],
-      ["Mod+P", "Print"],
-      ["Mod+Z", "Undo"],
-      ["Mod+Shift+Z", "Redo"],
-      ["Mod+,", "Open preferences"],
-    ],
-  },
-  {
-    group: "Reading",
-    keys: [
-      ["Mod+F", "Search"],
-      ["Enter", "Next match"],
-      ["Shift+Enter", "Previous match"],
-      ["Mod++", "Zoom in"],
-      ["Mod+-", "Zoom out"],
-      ["Mod+0", "Zoom to 100%"],
-      ["Alt+←", "Back to the page before a jump"],
-      ["Mod+Shift+F", "Full screen"],
-      ["Esc", "Leave full screen"],
-    ],
-  },
-  {
-    group: "Editing",
-    keys: [
-      ["Mod+B", "Bold"],
-      ["Mod+I", "Italic"],
-      ["Mod+U", "Underline"],
-      ["Mod+Enter", "Finish a text box or note"],
-      ["Delete", "Delete the selected mark"],
-      ["Esc", "Cancel typing, or deselect"],
-    ],
-  },
-];
+type Shortcuts = Array<{ group: string; keys: Array<[string, string]> }>;
+
+/** The shortcuts of this computer's keyboard: ⌘ on a Mac, Ctrl on Windows and Linux. */
+function shortcuts(): Shortcuts {
+  const mac = macKeyboard();
+  const saves = canSaveDocument();
+  return [
+    {
+      group: "Everywhere",
+      keys: [
+        ...(saves
+          ? ([
+              ["Mod+S", "Save into the PDF's own file"],
+              ["Mod+Shift+S", "Export as a new PDF"],
+            ] as Array<[string, string]>)
+          : ([["Mod+S", "Export as PDF"]] as Array<[string, string]>)),
+        ["Mod+P", "Print"],
+        ["Mod+Z", "Undo"],
+        ...(mac
+          ? ([["Mod+Shift+Z", "Redo"]] as Array<[string, string]>)
+          : ([
+              ["Mod+Y", "Redo"],
+              ["Mod+Shift+Z", "Redo"],
+            ] as Array<[string, string]>)),
+        ["Mod+,", "Open preferences"],
+      ],
+    },
+    {
+      group: "Reading",
+      keys: [
+        ["Mod+F", "Search"],
+        ["Enter", "Next match"],
+        ["Shift+Enter", "Previous match"],
+        ["Mod++", "Zoom in"],
+        ["Mod+-", "Zoom out"],
+        ["Mod+0", "Zoom to 100%"],
+        ["Mod+C", "Copy the selected text"],
+        ["Alt+←", "Back to the page before a jump"],
+        ["Mod+Shift+F", "Full screen"],
+        ["Esc", "Leave full screen"],
+      ],
+    },
+    {
+      group: "Editing",
+      keys: [
+        ["Mod+B", "Bold"],
+        ["Mod+I", "Italic"],
+        ["Mod+U", "Underline"],
+        ["Mod+Enter", "Finish a text box or note"],
+        ["Mod+A", "Select everything on the page"],
+        ["Shift+Click", "Add to the selection, or take out of it"],
+        ["Arrows", "Move the selected items; with Shift, further"],
+        [mac ? "Delete" : "Delete, Backspace", "Delete the selected items"],
+        ["Esc", "Cancel typing, or deselect"],
+      ],
+    },
+  ];
+}
 
 export function ShortcutsPanel() {
   return (
     <>
-      {SHORTCUTS.map(({ group, keys }) => (
+      <p className="settings-note">
+        {macKeyboard()
+          ? "The shortcuts of a Mac keyboard."
+          : "The shortcuts of a Windows and Linux keyboard."}
+      </p>
+      {shortcuts().map(({ group, keys }) => (
         <section key={group}>
           <h3>{group}</h3>
           <dl className="shortcut-list">
             {keys.map(([keys, action]) => (
-              <div key={keys}>
+              <div key={keys + action}>
                 <dt>{action}</dt>
                 <dd>
                   <kbd>{shortcutLabel(keys)}</kbd>

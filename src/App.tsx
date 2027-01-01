@@ -8,6 +8,7 @@ import CreatePage from "./components/create/CreatePage";
 import HomeScreen from "./components/HomeScreen";
 import ColorDropper from "./components/ColorDropper";
 import HoverTips from "./components/HoverTips";
+import Toast from "./components/Toast";
 import SettingsDialog from "./components/settings/SettingsDialog";
 import type { SettingsSection } from "./components/settings/sections";
 import UpdateDialog from "./components/UpdateDialog";
@@ -17,6 +18,7 @@ import { useAutoUpdate } from "./hooks/useAutoUpdate";
 import { usePdfOpener } from "./hooks/usePdfOpener";
 import { useTheme } from "./hooks/useTheme";
 import { quitApp, useUnsavedChangesGuard } from "./hooks/useUnsavedChangesGuard";
+import { canWriteFiles } from "./lib/fileHandles";
 import { openLink } from "./lib/links";
 import { logError } from "./lib/log";
 import { isDesktop, startUninstall } from "./lib/platform";
@@ -28,12 +30,15 @@ import { useUpdateStore } from "./store/updateStore";
 import { useWorkStore } from "./store/workStore";
 
 /** How long the note "Editoria was updated" stays. */
-const UPDATED_NOTICE_MS = 12_000;
+/** How long notes show at the top of the window; errors a little longer, to be read. */
+const NOTICE_MS = 12_000;
+const NOTE_MS = 4_000;
+const ERROR_MS = 15_000;
 
 export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { dark, toggleTheme } = useTheme();
-  const { openFromDialog, openBrowserFiles, openRecent } = usePdfOpener();
+  const { openFromDialog, openBrowserFiles, openPickedFiles, openRecent } = usePdfOpener();
   const guard = useUnsavedChangesGuard();
   const activeDocument = useDocumentStore(selectActiveDocument);
   const error = useDocumentStore((state) => state.error);
@@ -71,13 +76,13 @@ export default function App() {
   useEffect(() => {
     if (lastVersion === null) rememberVersion();
   }, [lastVersion, rememberVersion]);
-  // The note about the update goes away by itself after a while, unless the pointer is on it.
-  const [noticeHeld, setNoticeHeld] = useState(false);
-  useEffect(() => {
-    if (!justUpdated || noticeHeld) return;
-    const timer = window.setTimeout(rememberVersion, UPDATED_NOTICE_MS);
-    return () => window.clearTimeout(timer);
-  }, [justUpdated, noticeHeld, rememberVersion]);
+  // Notes go away by themselves after a while, unless the pointer is on them.
+  const note = useDocumentStore((state) => state.note);
+  const clearError = useCallback(() => setError(""), [setError]);
+  const clearNote = useCallback(() => useDocumentStore.getState().setNote(""), []);
+  const clearRestored = useCallback(() => useWorkStore.setState({ restored: [] }), []);
+  // Asked again the next time the app starts.
+  const [starLater, setStarLater] = useState(false);
 
   useEffect(() => {
     void useConverterStore.getState().refresh();
@@ -141,9 +146,11 @@ export default function App() {
     useConverterStore.getState().closeRequest();
   }, [asking]);
 
-  // The desktop app uses the native dialog so files keep their path for saving.
+  // The desktop app uses the native dialog so files keep their path for saving; so does the
+  // website where the browser lets it write into them.
   const openFiles = () => {
     if (isDesktop()) void openFromDialog();
+    else if (canWriteFiles()) void openPickedFiles();
     else fileInputRef.current?.click();
   };
 
@@ -178,15 +185,27 @@ export default function App() {
         }}
       />
 
-      {/* Notes float over the page, under the header, so nothing below them moves. */}
+      {/* Notes show for a moment at the very top, over everything, so nothing below them moves. */}
       <div className="toasts">
         {error && (
-          <div className="file-error" role="alert">
+          <Toast
+            key={error}
+            className="file-error"
+            role="alert"
+            ms={ERROR_MS}
+            onTimeout={clearError}
+          >
             <span>{error}</span>
-            <button className="link-button" onClick={() => setError("")}>
+            <button className="link-button" onClick={clearError}>
               Dismiss
             </button>
-          </div>
+          </Toast>
+        )}
+
+        {note && (
+          <Toast key={note} className="notice" role="status" ms={NOTE_MS} onTimeout={clearNote}>
+            <span>{note}</span>
+          </Toast>
         )}
 
         {status && (
@@ -196,26 +215,19 @@ export default function App() {
         )}
 
         {restored.length > 0 && (
-          <div className="notice" role="status">
+          <Toast className="notice" role="status" ms={NOTICE_MS} onTimeout={clearRestored}>
             <span>
               Your changes to {restored.join(", ")} are back. <strong>Edit history</strong> in the
               toolbar shows every step.
             </span>
-            <button className="link-button" onClick={() => useWorkStore.setState({ restored: [] })}>
+            <button className="link-button" onClick={clearRestored}>
               Dismiss
             </button>
-          </div>
+          </Toast>
         )}
 
         {justUpdated && (
-          <div
-            className="notice"
-            role="status"
-            onPointerEnter={() => setNoticeHeld(true)}
-            onPointerLeave={() => setNoticeHeld(false)}
-            onFocus={() => setNoticeHeld(true)}
-            onBlur={() => setNoticeHeld(false)}
-          >
+          <Toast className="notice" role="status" ms={NOTICE_MS} onTimeout={rememberVersion}>
             <span>Editoria was updated to version {__APP_VERSION__}.</span>
             <button
               className="link-button"
@@ -229,11 +241,16 @@ export default function App() {
             <button className="link-button" onClick={rememberVersion}>
               Dismiss
             </button>
-          </div>
+          </Toast>
         )}
 
-        {askForStar && view === "home" && (
-          <div className="notice" role="status">
+        {askForStar && view === "home" && !starLater && (
+          <Toast
+            className="notice"
+            role="status"
+            ms={NOTICE_MS}
+            onTimeout={() => setStarLater(true)}
+          >
             <Star size={16} />
             <span>Enjoying Editoria? A star on GitHub helps other people find it.</span>
             <button
@@ -251,7 +268,7 @@ export default function App() {
             >
               No thanks
             </button>
-          </div>
+          </Toast>
         )}
       </div>
 

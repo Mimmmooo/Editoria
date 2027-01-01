@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { isDesktop } from "../lib/platform";
 
 export interface UnsavedChangesPrompt {
   /** "quit" when the app is closing, "close" when a single tab is closing. */
@@ -37,9 +38,10 @@ export default function UnsavedChangesDialog({
 
   const single = prompt.names.length === 1;
   const closing = prompt.kind === "close" ? "closing" : "quitting";
+  const [save, saved] = isDesktop() ? ["Save", "saved"] : ["Export", "exported"];
   const title = single
-    ? `Export “${prompt.names[0]}” before ${closing}?`
-    : `${prompt.names.length} documents have changes you haven’t exported. Export them before quitting?`;
+    ? `${save} “${prompt.names[0]}” before ${closing}?`
+    : `${prompt.names.length} documents have changes you haven’t ${saved}. ${save} them before quitting?`;
 
   return (
     <div className="modal-backdrop" role="presentation">
@@ -62,7 +64,7 @@ export default function UnsavedChangesDialog({
           <p>
             {kept
               ? "Your PDF file doesn’t have your latest changes yet. They are kept in Editoria, so you can go on later."
-              : "Your changes could not be kept on this computer. They will be lost if you don’t export them."}
+              : `Your changes could not be kept on this computer. They will be lost if you don’t ${save.toLowerCase()} them.`}
           </p>
         </div>
         <div className="modal-actions">
@@ -79,7 +81,7 @@ export default function UnsavedChangesDialog({
             </button>
           )}
           <button className="primary-button compact" disabled={busy} autoFocus onClick={onExport}>
-            {single ? "Export…" : "Export all…"}
+            {isDesktop() ? (single ? "Save" : "Save all") : single ? "Export…" : "Export all…"}
           </button>
         </div>
       </div>

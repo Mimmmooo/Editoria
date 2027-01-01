@@ -4,7 +4,7 @@ import type { Annotation } from "../lib/annotations";
 import { logError } from "../lib/log";
 import { runPdfOperation } from "../lib/pdfOperationsClient";
 import { saveBytes } from "../lib/platform";
-import { exportDocument } from "../lib/exportDocument";
+import { canSaveDocument, exportDocument, saveDocument } from "../lib/exportDocument";
 import { useDocumentStore } from "../store/documentStore";
 import type { PdfDocumentEntry } from "../store/documentStore";
 import { loadAnnotationFonts } from "../lib/systemFonts";
@@ -94,6 +94,11 @@ export function useDocumentActions(doc: PdfDocumentEntry) {
   );
 
   const exportPdf = useCallback(() => exportDocument(doc.id), [doc.id]);
+  /** Into the file it is in; where Save cannot, as a new file. */
+  const savePdf = useCallback(
+    () => (canSaveDocument() ? saveDocument(doc.id) : exportDocument(doc.id)),
+    [doc.id],
+  );
 
   const canUndo = doc.history.length > 0;
   const canRedo = doc.future.length > 0;
@@ -115,12 +120,13 @@ export function useDocumentActions(doc: PdfDocumentEntry) {
         redo(doc.id);
       } else if (key === "s") {
         event.preventDefault();
-        void exportPdf();
+        // Shift: as a new file, as Save As does in other programs.
+        void (event.shiftKey ? exportPdf() : savePdf());
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [busy, canRedo, canUndo, doc.id, redo, exportPdf, undo]);
+  }, [busy, canRedo, canUndo, doc.id, redo, exportPdf, savePdf, undo]);
 
   return {
     busy,
@@ -129,6 +135,7 @@ export function useDocumentActions(doc: PdfDocumentEntry) {
     updateAnnotations,
     exportBytes,
     exportPdf,
+    savePdf,
     canUndo,
     canRedo,
     undo: () => undo(doc.id),

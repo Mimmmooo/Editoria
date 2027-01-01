@@ -154,18 +154,89 @@ function blankGlyph(tables: Table[], width: number | undefined): number | undefi
   return undefined;
 }
 
+/** The pieces of a CFF INDEX, the list that CFF fonts keep their parts in; and where it ends. */
+function cffIndex(cff: Uint8Array, at: number): { items: Uint8Array[]; end: number } | null {
+  if (at + 2 > cff.length) return null;
+  const count = (cff[at] << 8) | cff[at + 1];
+  if (count === 0) return { items: [], end: at + 2 };
+  const size = cff[at + 2];
+  if (size < 1 || size > 4) return null;
+  const offset = (index: number) => {
+    let value = 0;
+    for (let byte = 0; byte < size; byte += 1)
+      value = value * 256 + cff[at + 3 + index * size + byte];
+    return value;
+  };
+  const base = at + 2 + (count + 1) * size;
+  const end = base + offset(count);
+  if (end > cff.length) return null;
+  const items = Array.from({ length: count }, (_, index) =>
+    cff.subarray(base + offset(index), base + offset(index + 1)),
+  );
+  return { items, end };
+}
+
+/** Where a CFF font's outlines are, from the first font of its Top DICT (operator 17). */
+function cffCharStrings(cff: Uint8Array): Uint8Array[] | null {
+  const names = cffIndex(cff, cff[2]);
+  const tops = names && cffIndex(cff, names.end);
+  const top = tops?.items[0];
+  if (!top) return null;
+  const operands: number[] = [];
+  for (let at = 0; at < top.length; ) {
+    const byte = top[at];
+    if (byte <= 21) {
+      const operator = byte === 12 ? 1200 + top[at + 1] : byte;
+      at += byte === 12 ? 2 : 1;
+      if (operator === 17) return cffIndex(cff, operands[operands.length - 1])?.items ?? null;
+      operands.length = 0;
+    } else if (byte === 28) {
+      operands.push(((top[at + 1] << 24) >> 16) | top[at + 2]);
+      at += 3;
+    } else if (byte === 29) {
+      operands.push((top[at + 1] << 24) | (top[at + 2] << 16) | (top[at + 3] << 8) | top[at + 4]);
+      at += 5;
+    } else if (byte === 30) {
+      // A real number: nibbles up to an 0xf.
+      at += 1;
+      while (at < top.length && (top[at] & 0x0f) !== 0x0f && top[at] >> 4 !== 0x0f) at += 1;
+      at += 1;
+      operands.push(0);
+    } else if (byte >= 32 && byte <= 246) {
+      operands.push(byte - 139);
+      at += 1;
+    } else if (byte >= 247 && byte <= 250) {
+      operands.push((byte - 247) * 256 + top[at + 1] + 108);
+      at += 2;
+    } else if (byte >= 251 && byte <= 254) {
+      operands.push(-(byte - 251) * 256 - top[at + 1] - 108);
+      at += 2;
+    } else return null;
+  }
+  return null;
+}
+
+const sameBytes = (one: Uint8Array, other: Uint8Array) =>
+  one.length === other.length && one.every((byte, index) => byte === other[index]);
+
 /**
  * The glyph that pdf.js shows for letters the font lacks: a copy of the empty box (glyph 0), which
- * it adds at the end of the font. Its character map points every missing letter there.
+ * it adds at the end of the font. Its character map points every missing letter there. When the
+ * last glyph is a letter of its own, there is none.
  */
 function missingGlyph(tables: Table[]): number | undefined {
   const find = (tag: string) => tables.find((table) => table.tag === tag)?.data;
-  const [maxp, head, loca, glyf] = ["maxp", "head", "loca", "glyf"].map(find);
+  const [maxp, head, loca, glyf, cff] = ["maxp", "head", "loca", "glyf", "CFF "].map(find);
   if (!maxp) return undefined;
   const last = view(maxp).getUint16(4) - 1;
   if (last < 1) return undefined;
-  // Fonts with PostScript outlines always get the copy.
-  if (!glyf || !loca || !head) return last;
+  // Fonts with PostScript outlines: the copy draws the same as the box. Without outlines to
+  // compare, it is taken to be there, as pdf.js mostly adds it.
+  if (!glyf || !loca || !head) {
+    const outlines = cff && cffCharStrings(cff);
+    if (!outlines || outlines.length <= last) return last;
+    return sameBytes(outlines[0], outlines[last]) ? last : undefined;
+  }
   const places = view(loca);
   const start = (glyph: number) =>
     view(head).getUint16(50) ? places.getUint32(glyph * 4) : places.getUint16(glyph * 2) * 2;

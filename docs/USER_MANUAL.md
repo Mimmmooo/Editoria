@@ -34,7 +34,7 @@ Editoria has three main areas. You can reach all of them from the buttons at the
 
 Click the logo at the top left to go to the start screen. Your PDFs stay open; click a tab to return to one. The moon/sun button switches between your last light and dark themes. The **?** button opens themes, preferences, updates and help.
 
-> **Toolbar buttons are icons.** To keep the window tidy, buttons show only their icon. Rest the pointer on one (or reach it with Tab) to see its name and keyboard shortcut, for example "Export as PDF… ⌘S".
+> **Toolbar buttons are icons.** To keep the window tidy, buttons show only their icon. Rest the pointer on one (or reach it with Tab) to see its name and keyboard shortcut, for example "Print ⌘P" on a Mac or "Print Ctrl+P" on Windows and Linux. Short notes, such as "Saved into report.pdf.", show for a few seconds at the very top of the window; rest the pointer on one to keep it.
 
 **Opening PDFs.** Click **Open PDF**, or drag one or more PDF files onto the window. Each file opens in its own tab at the top.
 
@@ -44,7 +44,7 @@ Click the logo at the top left to go to the start screen. Your PDFs stay open; c
 - **Mac:** click a PDF in Finder and press ⌘ I. Pick Editoria under **Open with**, then click **Change All…**.
 - **Ubuntu:** right-click a PDF, choose **Open With…**, pick Editoria and turn on **Always use for this file type**. (The `.AppImage` is not listed there.)
 
-A dot on a tab means the document has changes you haven't exported. Click the **×** on a tab to close it; Editoria asks before closing anything you haven't exported.
+A dot on a tab means the document has changes you haven't saved or exported. Click the **×** on a tab to close it; Editoria asks before closing anything you haven't exported.
 
 **Password-protected PDFs.** Editoria asks for the password when you open them. You can read and search them; **Edit** and **Organize** are not available for them.
 
@@ -56,7 +56,8 @@ Editoria also works in a web browser, at **[editoriapdf.pages.dev](https://edito
 
 Almost everything works the same. The differences:
 
-- **Opening and exporting.** Choose files with **Open PDF** or drop them onto the page. Exported files go to your browser's downloads.
+- **Opening, saving and exporting.** Choose files with **Open PDF** or drop them onto the page. In Chrome or Edge on a computer, **Save** writes your changes into the PDF you opened with **Open PDF**; the browser asks once whether Editoria may change that file. In other browsers, on a phone or tablet, and for a dropped file, **Save** and **Export** give a new file in your browser's downloads.
+- **Keyboard shortcuts** are those of your keyboard: ⌘ on a Mac, Ctrl on Windows and Linux. On a phone or tablet they are left out.
 - **Fonts.** The 135 font families that come with Editoria are there; the fonts installed on your computer and the Google Docs fonts are only in the desktop app.
 - **Converting.** Word, PowerPoint and Excel files use the [basic conversions](#without-libreoffice). The desktop app keeps fonts, pictures and layout, with LibreOffice.
 - **Dictionary, text in pictures and themes** work as in the desktop app. They download what they need the first time, so the first look-up or reading takes a moment longer. Reading text in pictures downloads about 43 MB once, and 23 MB more for the first page in Bangla.
@@ -160,15 +161,15 @@ Click a picture with **Select and move**, one you added or one the PDF had alrea
 
 ### The tools
 
-| Tool                        | How to use it                                                                                                                                                                                                                                                                                                                                       |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tool                        | How to use it                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Select and move** (arrow) | Click anything on the page to select it: what you added, and the text, pictures, drawings and notes the PDF had already. Drag to move it, and drag the dots at its corners or the bars on its sides to resize it. A small toolbar above it has **Remove** (the bin; or press Delete) and, for a picture, **Read the text in this picture**. Double-click text, a note or an equation to change it. See [Moving what is on the page](#moving-what-is-on-the-page). |
-| **Edit existing text**      | Click a word in the PDF, or drag over several words or lines, type the new wording, and press Enter. The new text keeps the original's look: the page colour behind it, the text colour, bold and italic, and the PDF's own font where possible. Text in pictures and scans keeps whether it was bold or italic too. Text that runs up or down the page is typed where it stands, turned as it is. |
-| **Highlight**               | Select text on the page with the mouse. It's highlighted as soon as you let go.                                                                                                                                                                                                                                                                     |
-| **Underline**               | Select text to underline it.                                                                                                                                                                                                                                                                                                                        |
-| **Strikethrough**           | Select text to strike it out.                                                                                                                                                                                                                                                                                                                       |
-| **Pen**                     | Draw freehand with a mouse, trackpad or pen.                                                                                                                                                                                                                                                                                                        |
-| **Eraser**                  | Next to the pen. Drag over pen drawings, rectangles, ellipses, lines, arrows, highlights, underlines, strikethroughs or pictures you added, also once such a picture is part of the page. **Part** erases just what you move over, **Whole item** removes what you touch. The page's own pictures, scans and text are left alone.                   |
+| **Edit existing text**      | Click a word in the PDF, or drag over several words or lines, type the new wording, and press Enter. The new text keeps the original's look: the page colour behind it, the text colour, bold and italic, and the PDF's own font where possible. Text in pictures and scans keeps whether it was bold or italic too. Text that runs up or down the page is typed where it stands, turned as it is.                                                                |
+| **Highlight**               | Select text on the page with the mouse. It's highlighted as soon as you let go.                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Underline**               | Select text to underline it.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Strikethrough**           | Select text to strike it out.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Pen**                     | Draw freehand with a mouse, trackpad or pen.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Eraser**                  | Next to the pen. Drag over pen drawings, rectangles, ellipses, lines, arrows, highlights, underlines, strikethroughs or pictures you added, also once such a picture is part of the page. **Part** erases just what you move over, **Whole item** removes what you touch. The page's own pictures, scans and text are left alone.                                                                                                                                 |
 
 ### Colours and sizes
 
@@ -214,7 +215,7 @@ Changes apply straight away to the text you are typing or the selected text item
 - Text is taken line by line. A drawing is moved as a picture, and so is text that runs at an angle.
 - A picture that fills the whole page, such as a scan, is the page's background and stays in place. The lines of text in it can be moved and removed.
 - Text that a picture was put over stays where it is when you move the picture: it lay hidden under it.
-- The text read in a picture moves with it, so it is found only where the picture is now, also by search and text selection while you are still moving it. A removed picture's text is no longer found. To edit the words in a picture you have moved, change them before you move it, or export the PDF and open it again.
+- The text read in a picture moves with it, also text that another program read before, so it is found only where the picture is now, also by search and text selection while you are still moving it. A removed picture's text is no longer found. To edit the words in a picture you have moved, change them before you move it, or export the PDF and open it again.
 
 > **Removed is covered, not erased.** The old text or picture is hidden under the page's own background, but its data stays in the PDF file. Do not rely on this to hide secrets.
 
@@ -327,14 +328,14 @@ Word, PowerPoint and Excel conversions use LibreOffice, which is part of the ful
 - **Get LibreOffice**, then **Install LibreOffice**. It is a 220 to 380 MB download, depending on your system, that you only do once. You can keep working, or press **Stop** and continue later from the same point.
 - **Basic conversion.** Where there is one, the app uses a simpler conversion that works right away:
 
-| Conversion                          | Basic conversion                                                                                     |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **PDF to Word** or **OpenDocument** | Headings, paragraphs and tables drawn with lines, without pictures or design.                        |
-| **PDF to PowerPoint**               | Every page as a picture on its own slide. The words cannot be changed.                               |
-| **Word to PDF**                     | Only the text of .docx files. English and Western European letters only.                             |
-| **PowerPoint to PDF**               | The words and tables of .pptx files, one page per slide. English and Western European letters only.  |
+| Conversion                          | Basic conversion                                                                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **PDF to Word** or **OpenDocument** | Headings, paragraphs and tables drawn with lines, without pictures or design.                                                                                            |
+| **PDF to PowerPoint**               | Every page as a picture on its own slide. The words cannot be changed.                                                                                                   |
+| **Word to PDF**                     | Only the text of .docx files. English and Western European letters only.                                                                                                 |
+| **PowerPoint to PDF**               | The words and tables of .pptx files, one page per slide. English and Western European letters only.                                                                      |
 | **Excel to PDF**                    | The values of .xlsx and .csv files as tables, sheet by sheet, without colours or charts. Wide sheets get pages on their side. English and Western European letters only. |
-| **Other files to PDF**              | .txt files only. English and Western European letters only.                                          |
+| **Other files to PDF**              | .txt files only. English and Western European letters only.                                                                                                              |
 
 Images to PDF, PDF to images and PDF to text never need LibreOffice. To remove a LibreOffice you added this way, use **?** → **Preferences** → **Document converter**.
 
@@ -364,15 +365,17 @@ The text of scanned pages is read on your computer, in Bangla and English, so th
 
 **Keeping.** Editoria stores every change on your computer as soon as you make it. If it crashes or your computer loses power, your PDFs open again with your changes the next time. Only text you are typing at that very moment can be missing.
 
-**Exporting.** Your PDF file itself changes only when you export. Click **Export as PDF…** at the top right, or press Ctrl/⌘ + S, and choose where to put the file. Editoria writes it safely, so a crash can't leave you with a half-written PDF.
+**Saving.** Your PDF file itself changes only when you save or export. Click **Save** at the top right, or press Ctrl/⌘ + S, to write your changes into the PDF you opened, with no new file. A note at the top says where it was saved. Editoria writes it safely, so a crash can't leave you with a half-written PDF.
+
+**Exporting.** To keep the PDF as it was and put your changes in a new file, click **Export as a new PDF…** (the share button next to **Save**), or press Ctrl/⌘ + Shift + S, and choose where to put it. A PDF made in Editoria, such as a combined or converted file, has no file of its own yet, so **Save** asks where to put it the first time.
 
 **Closing.** When you close a PDF or quit with new changes, Editoria asks what to do:
 
-| Choice                | What happens                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| **Export…**           | Writes the PDF file first, then closes.                                                            |
-| **Close** or **Quit** | Keeps your changes. Open the PDF again, or pick it under **Not exported yet** on the start screen. |
-| **Discard changes**   | Deletes your changes and their history for good. Your PDF file stays as it was.                    |
+| Choice                  | What happens                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Save** or **Export…** | Writes the PDF file first, then closes. The app saves into the PDF's own file; the website exports a new one. |
+| **Close** or **Quit**   | Keeps your changes. Open the PDF again, or pick it under **Not exported yet** on the start screen.            |
+| **Discard changes**     | Deletes your changes and their history for good. Your PDF file stays as it was.                               |
 
 The history of a PDF you exported and closed is deleted after 30 days, or when you clear it under **?** → **Preferences** → **Edit history**. Changes you haven't exported stay until you export or delete them. If another app changed the PDF in the meantime, it opens as it is now, and your earlier changes stay on the start screen.
 
@@ -393,7 +396,7 @@ Click the **?** button at the top right (or press Ctrl/⌘ + , for preferences).
 | **Ask me**                     | A pop-up shows what's new. You choose to download it, wait, or skip that version. |
 | **Download in the background** | The update is downloaded quietly; you are asked before it is installed.           |
 | **Install automatically**      | The update is downloaded and then installed when you quit.                        |
-| **Off**                        | Editoria never checks. **Check now** still works.                               |
+| **Off**                        | Editoria never checks. **Check now** still works.                                 |
 
 An update replaces all of Editoria at once, with its fonts, dictionary and help, and the text in pictures is read again with it. Editoria asks about changes you haven't exported before it restarts for an update. A Mac, and Ubuntu with the `.deb`, then ask for your password, because the app belongs to the system there.
 
@@ -413,20 +416,21 @@ Versions up to 0.12 came with a separate app named **Uninstall PDF Studio**. It 
 
 ## Keyboard shortcuts
 
-On a Mac use ⌘; on Windows and Linux use Ctrl.
+On a Mac use ⌘ and ⌥ (Option); on Windows and Linux use Ctrl and Alt. **?** → **Keyboard shortcuts** shows them for the keyboard you are using. On a phone or tablet there are none.
 
 | Shortcut            | Action                                                                      |
 | ------------------- | --------------------------------------------------------------------------- |
-| ⌘ S                 | Export as PDF                                                               |
+| ⌘ S                 | Save into the PDF's own file (Export as PDF in browsers that cannot save)   |
+| ⌘ Shift S           | Export as a new PDF                                                         |
 | ⌘ P                 | Print                                                                       |
 | ⌘ ,                 | Preferences                                                                 |
 | ⌘ F                 | Search (Enter / Shift Enter for next / previous match)                      |
 | ⌘ B / ⌘ I / ⌘ U     | Bold / italic / underline while typing text (Edit mode)                     |
 | ⌘ Z                 | Undo                                                                        |
-| ⌘ Shift Z or ⌘ Y    | Redo                                                                        |
+| ⌘ Shift Z           | Redo (Ctrl Y works too on Windows and Linux)                                |
 | ⌘ + / ⌘ −           | Zoom in / out                                                               |
 | ⌘ 0                 | Zoom to 100%                                                                |
-| Alt ←               | Back to the page before a jump                                              |
+| ⌥ ← / Alt ←         | Back to the page before a jump                                              |
 | ⌘ Shift F           | Full screen (Esc to leave; arrow keys, Page Up/Down or Space to turn pages) |
 | ⌘ C                 | Copy selected text                                                          |
 | ⌘ A                 | Select everything on the page (Select and move)                             |
@@ -444,7 +448,7 @@ On a Mac use ⌘; on Windows and Linux use Ctrl.
 ## Good to know
 
 - **Everything stays on your computer.** Editoria works offline and never uploads your files. It only goes online to look for updates, and to download LibreOffice or a font if you ask for it.
-- **Your original is safe.** Changes are only written to a PDF file when you export, and you choose where.
+- **Your original changes only when you say so.** Changes are written to the PDF only when you click **Save** (into the same file) or **Export** (into a new file, where you choose).
 - **Characters in added text.** Text boxes, replaced text, page numbers, headers, footers and watermarks work with Bangla and most other languages. Bangla from old PDFs that store it in drawing order (for example "িক" for "কি") is put back in typing order when you edit it. Bangla saved by Mac programs such as Pages, whose joined letters the PDF does not keep, is read from the page instead.
 - **Converted Word files** are a close match, not a perfect copy. Check the result, especially complex layouts.
 

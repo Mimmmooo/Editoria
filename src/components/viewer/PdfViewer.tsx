@@ -43,6 +43,7 @@ import {
 } from "../../lib/zoom";
 import type { PdfDocumentEntry } from "../../store/documentStore";
 import { withTextWidth } from "../../lib/measureText";
+import { canSaveDocument, saveTarget } from "../../lib/exportDocument";
 import AnnotationLayer from "../editor/AnnotationLayer";
 import type { StyleChange } from "../editor/AnnotationLayer";
 import EditToolbar from "../editor/EditToolbar";
@@ -1314,6 +1315,8 @@ function LoadedViewer({
           onUndo={actions.undo}
           onRedo={actions.redo}
           onExport={() => void actions.exportPdf()}
+          onSave={canSaveDocument() && !encrypted ? () => void actions.savePdf() : undefined}
+          saveInto={saveTarget(doc)}
           history={
             <HistoryMenu
               doc={doc}

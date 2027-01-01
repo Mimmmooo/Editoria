@@ -2,6 +2,9 @@
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
+/** The keyboard the shortcuts are shown for: a Mac's, or that of Windows and Linux. */
+export const macKeyboard = (): boolean => isMac;
+
 /** "Ctrl+S" becomes "⌘S" on a Mac. */
 export function shortcutLabel(shortcut: string): string {
   if (!isMac) return shortcut.replace(/Mod\+/g, "Ctrl+");

@@ -239,6 +239,9 @@ export default function ViewerToolbar({
         <Divider />
         {mode !== "organize" && (
           <>
+            <button className="tool-button" aria-label="Document details" onClick={onDetails}>
+              <Info size={17} />
+            </button>
             <button
               className="tool-button"
               aria-label="Print"
@@ -248,48 +251,49 @@ export default function ViewerToolbar({
             >
               <Printer size={17} />
             </button>
-            <button className="tool-button" aria-label="Document details" onClick={onDetails}>
-              <Info size={17} />
-            </button>
+            <Divider />
           </>
         )}
-        {onSave && (
-          <button
-            className="tool-button export-button"
-            aria-label="Export as a new PDF…"
-            data-shortcut="Mod+Shift+S"
-            disabled={busy}
-            onClick={onExport}
-          >
-            <Share size={17} />
-          </button>
-        )}
-        {onSave ? (
-          <button
-            className={`save-button${dirty ? " is-dirty" : ""}`}
-            aria-label={
-              (saveInto ? `Save into ${saveInto}` : "Save…") +
-              (dirty ? " (changes not saved yet)" : "")
-            }
-            data-shortcut="Mod+S"
-            disabled={busy}
-            onClick={onSave}
-          >
-            <Save size={17} />
-            {dirty && <span className="save-dot" aria-hidden="true" />}
-          </button>
-        ) : (
-          <button
-            className={`save-button${dirty ? " is-dirty" : ""}`}
-            aria-label={dirty ? "Export as PDF… (changes not exported yet)" : "Export as PDF…"}
-            data-shortcut="Mod+S"
-            disabled={busy}
-            onClick={onExport}
-          >
-            <Share size={17} />
-            {dirty && <span className="save-dot" aria-hidden="true" />}
-          </button>
-        )}
+        {/* Keeping the work: Export to a new file; in the app, Save into the PDF's own file. */}
+        <div className="keep-group">
+          {onSave && (
+            <button
+              className="tool-button"
+              aria-label="Export as a new PDF…"
+              data-shortcut="Mod+Shift+S"
+              disabled={busy}
+              onClick={onExport}
+            >
+              <Share size={17} />
+            </button>
+          )}
+          {onSave ? (
+            <button
+              className={`save-button${dirty ? " is-dirty" : ""}`}
+              aria-label={
+                (saveInto ? `Save into ${saveInto}` : "Save…") +
+                (dirty ? " (changes not saved yet)" : "")
+              }
+              data-shortcut="Mod+S"
+              disabled={busy}
+              onClick={onSave}
+            >
+              <Save size={17} />
+              {dirty && <span className="save-dot" aria-hidden="true" />}
+            </button>
+          ) : (
+            <button
+              className={`save-button${dirty ? " is-dirty" : ""}`}
+              aria-label={dirty ? "Export as PDF… (changes not exported yet)" : "Export as PDF…"}
+              data-shortcut="Mod+S"
+              disabled={busy}
+              onClick={onExport}
+            >
+              <Share size={17} />
+              {dirty && <span className="save-dot" aria-hidden="true" />}
+            </button>
+          )}
+        </div>
         {onHide && (
           <button
             className="tool-button ribbon-toggle"

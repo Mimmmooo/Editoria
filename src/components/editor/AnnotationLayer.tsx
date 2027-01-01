@@ -71,6 +71,7 @@ import { cropPart, draggedCrop } from "./pictureTools";
 import type { PictureAction, PictureRequest, SelectedPicture } from "./pictureTools";
 import { canWriteIn, isAddedPicture } from "../../lib/pictureInPage";
 import { onPictureTextChange, readPictureAt } from "../../lib/ocr/pictureText";
+import { askToRead } from "../../lib/pictureReading";
 import { usePreferencesStore } from "../../store/preferencesStore";
 import { viewerCovered } from "../../lib/viewerCovered";
 import {
@@ -112,6 +113,8 @@ export interface StyleChange {
 
 interface AnnotationLayerProps {
   page: PDFPageProxy;
+  /** The document's id, to know which of its pictures the user asked to read. */
+  documentId: string;
   pageNumber: number;
   viewport: PageViewport;
   /** This page's annotations. */
@@ -513,6 +516,7 @@ function CropFrame({
  */
 export default function AnnotationLayer({
   page,
+  documentId,
   pageNumber,
   viewport,
   annotations,
@@ -650,7 +654,7 @@ export default function AnnotationLayer({
     const timer = window.setTimeout(() => !cancelled && setReading("reading"), 500);
     (async () => {
       if (layerRef.current) await untilVisible(layerRef.current, onScreen.signal);
-      const runs = await loadPictureRuns(page, pageRuns.current);
+      const runs = await loadPictureRuns(page, pageRuns.current, documentId);
       if (cancelled) return;
       setPictureRuns(runs);
       setReading(null);
@@ -667,7 +671,7 @@ export default function AnnotationLayer({
       onScreen.abort();
       setReading(null);
     };
-  }, [page, readsPictures, picturesRead]);
+  }, [documentId, page, readsPictures, picturesRead]);
 
   // Pictures and drawings, and what earlier edits have covered.
   const selects = !readOnly && tool === "select";
@@ -2389,6 +2393,8 @@ export default function AnnotationLayer({
     const ownPicture = picturesOn && own && own.pictures.length > 0 && page.rotate % 360 === 0;
     if (!(added && onReadPicture) && !ownPicture) return null;
     return () => {
+      // From now on the pictures of this page are read by themselves, also after they change.
+      askToRead(documentId, pageNumber);
       if (added) {
         onReadPicture?.(single.id);
         return;

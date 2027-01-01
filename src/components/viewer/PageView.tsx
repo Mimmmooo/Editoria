@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Box } from "../../lib/annotations";
 import type { PdfTarget } from "../../lib/outline";
-import { onPictureTextChange, pictureTextOf, readPictureText } from "../../lib/ocr/pictureText";
+import { onPictureTextChange, pictureTextOf } from "../../lib/ocr/pictureText";
+import { readIfWanted } from "../../lib/pictureReading";
 import { logError } from "../../lib/log";
 import { pdfjsLib } from "../../lib/pdfjs";
 import type { PDFDocumentProxy, PDFPageProxy } from "../../lib/pdfjs";
@@ -24,6 +25,8 @@ export interface PageSize {
 
 interface PageViewProps {
   pdf: PDFDocumentProxy;
+  /** The document's id, to know which of its pictures the user asked to read. */
+  documentId: string;
   pageNumber: number;
   /** Zoom used for the page's size on screen; follows a pinch gesture live. */
   zoom: number;
@@ -57,6 +60,7 @@ const NOTHING_MOVED: readonly MovedPicture[] = [];
  */
 export default function PageView({
   pdf,
+  documentId,
   pageNumber,
   zoom,
   renderZoom,
@@ -118,7 +122,7 @@ export default function PageView({
     const readPictures = async (page: PDFPageProxy, container: HTMLElement) => {
       timers.push(window.setTimeout(() => setReading(true), 700));
       try {
-        const read = await readPictureText(page, wanted.signal);
+        const read = await readIfWanted(page, documentId, wanted.signal);
         if (read && !cancelled) {
           layPictureText(container, page, read);
           follow(container, page);
@@ -197,7 +201,8 @@ export default function PageView({
               layPictureText(container, page, known);
               follow(container, page);
             } else {
-              // Pages that are only scrolled past are not read.
+              // Pages that are only scrolled past are not read, and only scans and pages asked
+              // for are read by themselves.
               timers.push(window.setTimeout(() => void readPictures(page, container), 250));
             }
           }
@@ -222,7 +227,7 @@ export default function PageView({
       renderTask?.cancel();
       textLayer?.cancel();
     };
-  }, [pdf, pageNumber, renderZoom, rotation, visible, readsPictures]);
+  }, [pdf, documentId, pageNumber, renderZoom, rotation, visible, readsPictures]);
 
   const width = (size ?? estimatedSize).width * zoom;
   const height = (size ?? estimatedSize).height * zoom;

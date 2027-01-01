@@ -4,7 +4,8 @@ import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { ActualTextReader } from "../../lib/convert/actualText";
 import { readTextContent } from "../../lib/convert/pdfExport";
 import { OCR_PAGES_AT_ONCE } from "../../lib/ocr/ocr";
-import { pictureSearchItems, readPictureText } from "../../lib/ocr/pictureText";
+import { pictureSearchItems, pictureTextOf } from "../../lib/ocr/pictureText";
+import { readIfWanted, readsItself } from "../../lib/pictureReading";
 import type { PDFDocumentProxy } from "../../lib/pdfjs";
 import { logError } from "../../lib/log";
 import { clampSearchSize, loadSearchSize, saveSearchSize } from "../../lib/searchSize";
@@ -29,6 +30,8 @@ function measureSans(text: string): number {
 
 interface SearchBarProps {
   pdf: PDFDocumentProxy;
+  /** The document's id, to know which of its pictures the user asked to read. */
+  documentId: string;
   open: boolean;
   /** Increases each time Ctrl/Cmd+F is pressed, to focus and select the query again. */
   focusSignal: number;
@@ -42,7 +45,14 @@ interface SearchBarProps {
  * a search field with a list of matches (page, line and the text around each).
  * Choosing a match goes to its page and highlights it.
  */
-export default function SearchBar({ pdf, open, focusSignal, onClose, onResults }: SearchBarProps) {
+export default function SearchBar({
+  pdf,
+  documentId,
+  open,
+  focusSignal,
+  onClose,
+  onResults,
+}: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const indexes = useRef(new Map<number, PageTextIndex>());
@@ -171,14 +181,13 @@ export default function SearchBar({ pdf, open, focusSignal, onClose, onResults }
       if (readsPictures) await searchPictures(found);
     }, 200);
 
-    // Text in pictures takes longer, so it comes after the rest: matches are added to the list
-    // as pages are read.
+    // Text in scans takes longer, so it comes after the rest: matches are added to the list as
+    // pages are read. Pictures read when asked for are in it too.
     const searchPictures = async (found: SearchHit[]) => {
       let hits = found;
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         if (cancelled || hits.length >= TOTAL_LIMIT) break;
         if (picturesRead.current.has(pageNumber)) continue;
-        setPictures({ done: pageNumber, total: pdf.numPages });
         try {
           // The next pages are read at the same time, as far as the engines go.
           for (let ahead = 1; ahead < OCR_PAGES_AT_ONCE; ahead += 1) {
@@ -186,12 +195,18 @@ export default function SearchBar({ pdf, open, focusSignal, onClose, onResults }
             if (next > pdf.numPages || picturesRead.current.has(next)) continue;
             void pdf
               .getPage(next)
-              .then((later) => readPictureText(later, wanted.signal))
+              .then((later) => readIfWanted(later, documentId, wanted.signal))
               .catch(() => undefined);
           }
           const page = await pdf.getPage(pageNumber);
-          const read = await readPictureText(page, wanted.signal);
-          if (cancelled || !read) return;
+          // Scans are read now; other pictures only once they were read, when asked for.
+          if (!pictureTextOf(page) && (await readsItself(page, documentId))) {
+            if (cancelled) return;
+            setPictures({ done: pageNumber, total: pdf.numPages });
+          }
+          const read = await readIfWanted(page, documentId, wanted.signal);
+          if (cancelled) return;
+          if (!read) continue;
           picturesRead.current.add(pageNumber);
           const index = indexes.current.get(pageNumber);
           if (read.lines.length === 0 || !index) continue;
@@ -234,7 +249,7 @@ export default function SearchBar({ pdf, open, focusSignal, onClose, onResults }
       wanted.abort();
       window.clearTimeout(timer);
     };
-  }, [open, pdf, query, readsPictures]);
+  }, [documentId, open, pdf, query, readsPictures]);
 
   useEffect(() => {
     onResults(open ? hits : [], open ? active : -1);

@@ -4,6 +4,19 @@ This file is shown in the app (the **?** button → **What's new**), in the upda
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
 
+## 0.35.0 (2027-01-01)
+
+- **Pictures are read when you ask.** A scanned page, or a photo of a page, is still read as soon
+  as you open it. The pictures in other pages are no longer read by themselves: select one and
+  click **Read the text in this picture** to select, search or change its words. A picture that
+  was not read moves and changes size as it is, with nothing drawn again over it. A page you
+  asked for stays read: a picture on it that you move or put in is read again.
+- **Exporting is much faster for PDFs with pictures.** Only the text of scans and of the pictures
+  you read is written into the exported PDF, so the pictures are no longer all read while you
+  wait, and no text you did not ask for goes into the file.
+- **The button that read the pictures of every page is gone**, with the reading it started. How
+  pictures are read has not changed.
+
 ## 0.34.1 (2027-01-01)
 
 - **Fixed:** making a picture larger or smaller, with its corner or with the size buttons, threw

@@ -10,7 +10,6 @@ import {
   Save,
   SquarePen,
   Share,
-  ScanText,
   Search,
   Undo2,
   ChevronLeft,
@@ -58,8 +57,6 @@ interface ViewerToolbarProps {
   searchOpen: boolean;
   onToggleSearch: () => void;
   /** Reading the pictures of every page now: the button stops it. */
-  readingAll: boolean;
-  onReadAll: () => void;
   /** Pages to move at a time: two in the book view. */
   pageStep: number;
   /** Hides the toolbar; in Edit mode the button for it is on the ribbon. */
@@ -93,8 +90,6 @@ export default function ViewerToolbar({
   onRotate,
   searchOpen,
   onToggleSearch,
-  readingAll,
-  onReadAll,
   pageStep,
   onHide,
 }: ViewerToolbarProps) {
@@ -193,18 +188,6 @@ export default function ViewerToolbar({
       <div className="toolbar-group toolbar-end">
         {mode !== "organize" && (
           <>
-            <button
-              className="tool-button"
-              aria-label={
-                readingAll
-                  ? "Stop reading the pictures"
-                  : "Read the text in every picture of this PDF"
-              }
-              aria-pressed={readingAll}
-              onClick={onReadAll}
-            >
-              <ScanText size={17} />
-            </button>
             <button
               className="tool-button search-toggle"
               aria-label="Search this PDF"

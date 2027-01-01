@@ -10,7 +10,6 @@ import {
 } from "../lib/platform";
 import type { OpenedFile } from "../lib/platform";
 import { getDropHandler } from "../lib/dropTarget";
-import { claimOpened, pickPdfFiles, rememberOpened } from "../lib/fileHandles";
 import { isPdfPath } from "../lib/pdf/pdfFiles";
 import { keptWorkReady, reopenWork } from "../lib/work/keeper";
 import { useDocumentStore } from "../store/documentStore";
@@ -46,8 +45,6 @@ export function usePdfOpener() {
       // The tabs of the last time come first.
       await keptWorkReady();
       addDocuments(await reopenWork(opened));
-      // On the website, the files they were read from, for Save.
-      for (const doc of useDocumentStore.getState().documents) claimOpened(doc.id, doc.bytes);
       usePreferencesStore
         .getState()
         .addRecent(opened.flatMap((file) => (file.path ? [file.path] : [])));
@@ -88,23 +85,6 @@ export function usePdfOpener() {
     (files: FileList | File[]) => load(Array.from(files, (file) => () => readBrowserFile(file))),
     [load],
   );
-
-  /** Let the user choose PDFs in a browser that can write into files, so that Save can. */
-  const openPickedFiles = useCallback(async () => {
-    try {
-      const picked = await pickPdfFiles();
-      if (!picked) return;
-      await load(
-        picked.map(({ file, handle }) => async () => {
-          const opened = await readBrowserFile(file);
-          rememberOpened(opened.bytes, handle);
-          return opened;
-        }),
-      );
-    } catch (error) {
-      setError(errorMessage(error));
-    }
-  }, [load, setError]);
 
   const openFromDialog = useCallback(async () => {
     try {
@@ -150,5 +130,5 @@ export function usePdfOpener() {
     };
   }, [openPaths, setError]);
 
-  return { openFromDialog, openBrowserFiles, openPickedFiles, openRecent };
+  return { openFromDialog, openBrowserFiles, openRecent };
 }

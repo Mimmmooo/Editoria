@@ -31,6 +31,7 @@ import {
   cssTextStyle,
   editLines,
   fitScale,
+  followBox,
   hitTest,
   hitsAnnotation,
   isMeaningful,
@@ -381,6 +382,40 @@ interface Change {
   ids: string[];
   /** The place of an item as it changes, from the place it had. */
   apply: <T extends Annotation>(item: T) => T;
+  /**
+   * The chosen item changes its size: what stands on it is moved and scaled with it, rather than
+   * changed as it is.
+   */
+  scales?: boolean;
+}
+
+/** The items that change with `change`, as they are now, by their id. */
+function changedItems(list: readonly Annotation[], change: Change): Map<string, Annotation> {
+  const moving = withCarried(list, change.ids);
+  const byId = new Map(list.map((item) => [item.id, item]));
+  const chosen = new Set(change.ids);
+  /** The chosen item that an item stands on, also through others. */
+  const carrierOf = (item: Annotation): Annotation | null => {
+    const seen = new Set<string>();
+    let at: Annotation | undefined = item;
+    while (at && !chosen.has(at.id) && !seen.has(at.id)) {
+      seen.add(at.id);
+      at = "on" in at && at.on ? byId.get(at.on) : undefined;
+    }
+    return at && chosen.has(at.id) ? at : null;
+  };
+  const changed = new Map<string, Annotation>();
+  for (const item of list) {
+    if (!moving.has(item.id)) continue;
+    const carrier = change.scales && !chosen.has(item.id) ? carrierOf(item) : null;
+    changed.set(
+      item.id,
+      carrier
+        ? followBox(item, annotationBounds(carrier), annotationBounds(change.apply(carrier)))
+        : change.apply(item),
+    );
+  }
+  return changed;
 }
 
 const NOTHING_LIFTED: Lifted = { items: [], unseen: [], broken: [], attached: [] };
@@ -1760,9 +1795,8 @@ export default function AnnotationLayer({
         onSelect([]);
       } else {
         const all = withChanges(annotationsRef.current, ready);
-        const moving = withCarried(all, ids);
-        const changed = all.filter((item) => moving.has(item.id)).map((item) => apply(item));
-        onCommit([...ready.filter((item) => !moving.has(item.id)), ...changed]);
+        const moving = changedItems(all, { ids, apply, scales: current.scales });
+        onCommit([...ready.filter((item) => !moving.has(item.id)), ...moving.values()]);
       }
       learn(taken);
       lifting.current = null;
@@ -1835,6 +1869,7 @@ export default function AnnotationLayer({
     beginChange({
       ids: changeRef.current?.ids ?? selectionRef.current.slice(0, 1),
       apply: (item) => (item.kind === "image" ? (scalePicture(item, factor) as typeof item) : item),
+      scales: true,
     });
   };
   // Saving, closing and quitting keep the last steps too.
@@ -2190,6 +2225,7 @@ export default function AnnotationLayer({
       beginChange({
         ids: selectionRef.current.slice(0, 1),
         apply: (item) => resizeAnnotation(item, handle, point),
+        scales: true,
       });
       return;
     }
@@ -2301,10 +2337,10 @@ export default function AnnotationLayer({
   const current = useMemo(() => {
     const list = withChanges(annotations, [...lifted.items, ...lifted.attached]);
     if (!change) return list;
-    const ids = withCarried(list, change.ids);
+    const changed = changedItems(list, change);
     return list.map((item) => {
-      if (!ids.has(item.id)) return item;
-      const next = change.apply(item);
+      const next = changed.get(item.id);
+      if (!next) return item;
       return next.kind === "text" ? withTextWidth(next) : next;
     });
   }, [annotations, change, lifted]);

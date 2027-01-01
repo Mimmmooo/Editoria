@@ -4,6 +4,18 @@ This file is shown in the app (the **?** button → **What's new**), in the upda
 the text of each GitHub release. Add a section for every version, newest first, in this format.
 A version for some systems only names them: `## 1.2.3 (date) [Windows, Linux]`.
 
+## 0.34.1 (2027-01-01)
+
+- **Fixed:** making a picture larger or smaller, with its corner or with the size buttons, threw
+  the words on it across the page: text that the picture had been read for, or that stood on it,
+  came out huge or tiny and far from the picture. Everything on a picture now grows and shrinks
+  with it and stays in its place on it.
+- **The website only exports.** A website cannot change the files on your computer, so it has no
+  **Save** button: **Export** puts the PDF with your changes in your downloads, as before 0.34.
+  Saving into the same file is in the desktop app.
+- **A tidier toolbar.** The buttons at the right are in groups: finding, undo and history, the
+  document's details and printing, and last, together, the buttons that keep your work.
+
 ## 0.34.0 (2027-01-01)
 
 - **Save into the same file.** The new **Save** button at the top right, or Ctrl/⌘ + S, writes

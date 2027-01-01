@@ -56,7 +56,7 @@ Editoria also works in a web browser, at **[editoriapdf.pages.dev](https://edito
 
 Almost everything works the same. The differences:
 
-- **Opening, saving and exporting.** Choose files with **Open PDF** or drop them onto the page. In Chrome or Edge on a computer, **Save** writes your changes into the PDF you opened with **Open PDF**; the browser asks once whether Editoria may change that file. In other browsers, on a phone or tablet, and for a dropped file, **Save** and **Export** give a new file in your browser's downloads.
+- **Opening and exporting.** Choose files with **Open PDF** or drop them onto the page. A website cannot change the files on your computer, so there is no **Save**: **Export** (or Ctrl/⌘ + S) puts the PDF with your changes in your browser's downloads. Saving into the same file is in the desktop app.
 - **Keyboard shortcuts** are those of your keyboard: ⌘ on a Mac, Ctrl on Windows and Linux. On a phone or tablet they are left out.
 - **Fonts.** The 135 font families that come with Editoria are there; the fonts installed on your computer and the Google Docs fonts are only in the desktop app.
 - **Converting.** Word, PowerPoint and Excel files use the [basic conversions](#without-libreoffice). The desktop app keeps fonts, pictures and layout, with LibreOffice.
@@ -365,7 +365,7 @@ The text of scanned pages is read on your computer, in Bangla and English, so th
 
 **Keeping.** Editoria stores every change on your computer as soon as you make it. If it crashes or your computer loses power, your PDFs open again with your changes the next time. Only text you are typing at that very moment can be missing.
 
-**Saving.** Your PDF file itself changes only when you save or export. Click **Save** at the top right, or press Ctrl/⌘ + S, to write your changes into the PDF you opened, with no new file. A note at the top says where it was saved. Editoria writes it safely, so a crash can't leave you with a half-written PDF.
+**Saving.** Your PDF file itself changes only when you save or export. In the desktop app, click **Save** at the top right, or press Ctrl/⌘ + S, to write your changes into the PDF you opened, with no new file. A note at the top says where it was saved. Editoria writes it safely, so a crash can't leave you with a half-written PDF.
 
 **Exporting.** To keep the PDF as it was and put your changes in a new file, click **Export as a new PDF…** (the share button next to **Save**), or press Ctrl/⌘ + Shift + S, and choose where to put it. A PDF made in Editoria, such as a combined or converted file, has no file of its own yet, so **Save** asks where to put it the first time.
 
@@ -420,8 +420,8 @@ On a Mac use ⌘ and ⌥ (Option); on Windows and Linux use Ctrl and Alt. **?** 
 
 | Shortcut            | Action                                                                      |
 | ------------------- | --------------------------------------------------------------------------- |
-| ⌘ S                 | Save into the PDF's own file (Export as PDF in browsers that cannot save)   |
-| ⌘ Shift S           | Export as a new PDF                                                         |
+| ⌘ S                 | Save into the PDF's own file (Export as PDF on the website)                 |
+| ⌘ Shift S           | Export as a new PDF (desktop app)                                           |
 | ⌘ P                 | Print                                                                       |
 | ⌘ ,                 | Preferences                                                                 |
 | ⌘ F                 | Search (Enter / Shift Enter for next / previous match)                      |

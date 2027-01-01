@@ -842,6 +842,40 @@ export function resizeAnnotation<T extends Annotation>(
     handle.x < 0 ? from[2] - (from[2] - x) * sx : from[0] + (x - from[0]) * sx;
   const mapY = (y: number) =>
     handle.y < 0 ? from[3] - (from[3] - y) * sy : from[1] + (y - from[1]) * sy;
+  return mapAnnotation(annotation, mapX, mapY, sx, sy);
+}
+
+/**
+ * An item that stands on a picture, where it stands when the picture goes from box `from` to box
+ * `to`: moved and scaled with it, so it keeps its place and size on the picture.
+ */
+export function followBox<T extends Annotation>(annotation: T, from: Box, to: Box): T {
+  const sx = (to[2] - to[0]) / Math.max(from[2] - from[0], 0.1);
+  const sy = (to[3] - to[1]) / Math.max(from[3] - from[1], 0.1);
+  if (Math.abs(sx - 1) < 1e-9 && Math.abs(sy - 1) < 1e-9) {
+    return translateAnnotation(annotation, to[0] - from[0], to[1] - from[1]);
+  }
+  return mapAnnotation(
+    annotation,
+    (x) => to[0] + (x - from[0]) * sx,
+    (y) => to[1] + (y - from[1]) * sy,
+    sx,
+    sy,
+  );
+}
+
+/**
+ * The annotation with its points put through `mapX` and `mapY`, which scale by `sx` across and
+ * `sy` up. Text grows with the height; its widths and steps across with the width.
+ */
+function mapAnnotation<T extends Annotation>(
+  annotation: T,
+  mapX: (x: number) => number,
+  mapY: (y: number) => number,
+  sx: number,
+  sy: number,
+): T {
+  const a = annotation as Annotation;
   const mapBox = (box: Box): Box => [mapX(box[0]), mapY(box[1]), mapX(box[2]), mapY(box[3])];
   switch (a.kind) {
     case "highlight":
@@ -871,7 +905,7 @@ export function resizeAnnotation<T extends Annotation>(
         x: mapX(a.x),
         y: mapY(a.y),
         width: a.width * sx,
-        fontSize: a.fontSize * sx,
+        fontSize: a.fontSize * sy,
         letterSpacing: (a.letterSpacing ?? 0) * sx,
       } as T;
     case "textEdit":
@@ -879,24 +913,24 @@ export function resizeAnnotation<T extends Annotation>(
         ...a,
         x: mapX(a.x),
         baseline: mapY(a.baseline),
-        fontSize: a.fontSize * sx,
+        fontSize: a.fontSize * sy,
         letterSpacing: (a.letterSpacing ?? 0) * sx,
         fitWidth: a.fitWidth && a.fitWidth * sx,
         width: a.width && a.width * sx,
-        ...(a.lineGap && { lineGap: a.lineGap * sx }),
+        ...(a.lineGap && { lineGap: a.lineGap * sy }),
         ...(a.indent && { indent: a.indent * sx }),
         ...(a.hang && { hang: a.hang * sx }),
         ...(a.wrap !== undefined && { wrap: a.wrap * sx }),
         ...(a.paraIndent !== undefined && { paraIndent: a.paraIndent * sx }),
-        ...(a.paraGap && { paraGap: a.paraGap * sx }),
+        ...(a.paraGap && { paraGap: a.paraGap * sy }),
         ...(a.starts && { starts: a.starts.map((start) => start * sx) }),
         ...(a.tail && {
           tail: {
             ...a.tail,
             gap: a.tail.gap * sx,
             width: a.tail.width * sx,
-            below: a.tail.below * sx,
-            above: a.tail.above * sx,
+            below: a.tail.below * sy,
+            above: a.tail.above * sy,
           },
         }),
       } as T;

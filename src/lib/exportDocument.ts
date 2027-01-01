@@ -1,5 +1,4 @@
 import { fileNameFromPath, isPdfPath } from "./pdf/pdfFiles";
-import { canWriteFiles, hasOwnFile, ownFile, writeFile } from "./fileHandles";
 import { useDocumentStore } from "../store/documentStore";
 import { logError } from "./log";
 import { finishTyping } from "./pendingTyping";
@@ -117,9 +116,9 @@ export const exportDocument = (id: string): Promise<boolean> =>
 
 /**
  * Whether Save can write the changes into the file the document is in, or, for one in no file
- * yet, ask once where to keep it. The website can only in Chrome and Edge on a computer.
+ * yet, ask once where to keep it: only the app can. The website exports, into the downloads.
  */
-export const canSaveDocument = (): boolean => isDesktop() || canWriteFiles();
+export const canSaveDocument = (): boolean => isDesktop();
 
 /** The file on the computer that a document is in, when Save can write into it. */
 const ownPath = (doc: PdfDocumentEntry): string | null =>
@@ -127,7 +126,7 @@ const ownPath = (doc: PdfDocumentEntry): string | null =>
 
 /** The name of the file Save writes a document into; null when it asks where, the first time. */
 export const saveTarget = (doc: PdfDocumentEntry): string | null =>
-  ownPath(doc) || (!isDesktop() && hasOwnFile(doc.id)) ? doc.name : null;
+  ownPath(doc) ? doc.name : null;
 
 /**
  * Write the changes into the document's own file, without asking. A document in no file yet,
@@ -136,23 +135,11 @@ export const saveTarget = (doc: PdfDocumentEntry): string | null =>
 export async function saveDocument(id: string): Promise<boolean> {
   const doc = useDocumentStore.getState().documents.find((entry) => entry.id === id);
   if (!doc) return false;
-  if (isDesktop()) {
-    const path = ownPath(doc);
-    if (!path) return exportDocument(id);
-    return writeDocument(id, async (_, bytes) => {
-      await writeFileAt(path, bytes);
-      return path;
-    }).then((saved) => noteSaved(id, saved));
-  }
-  // The browser asks to allow writing right after the click, before the file is made.
-  const handle = await ownFile(id, doc.name).catch((error: unknown) => {
-    useDocumentStore.getState().setError(error instanceof Error ? error.message : String(error));
-    return null;
-  });
-  if (!handle) return false;
+  const path = ownPath(doc);
+  if (!path) return exportDocument(id);
   return writeDocument(id, async (_, bytes) => {
-    await writeFile(id, handle, bytes);
-    return handle.name;
+    await writeFileAt(path, bytes);
+    return path;
   }).then((saved) => noteSaved(id, saved));
 }
 

@@ -3974,6 +3974,17 @@ footer {
   padding: 0 9px;
 }
 
+/* Export and, in the app, Save: the ways to keep the work, together at the end of the bar. */
+.keep-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.keep-group .save-button {
+  margin-left: 0;
+}
+
 /* Save: one icon; a dot and the accent colour mean there are unsaved changes. */
 .save-button {
   position: relative;

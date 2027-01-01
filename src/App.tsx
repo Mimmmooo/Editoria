@@ -18,7 +18,6 @@ import { useAutoUpdate } from "./hooks/useAutoUpdate";
 import { usePdfOpener } from "./hooks/usePdfOpener";
 import { useTheme } from "./hooks/useTheme";
 import { quitApp, useUnsavedChangesGuard } from "./hooks/useUnsavedChangesGuard";
-import { canWriteFiles } from "./lib/fileHandles";
 import { openLink } from "./lib/links";
 import { logError } from "./lib/log";
 import { isDesktop, startUninstall } from "./lib/platform";
@@ -38,7 +37,7 @@ const ERROR_MS = 15_000;
 export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { dark, toggleTheme } = useTheme();
-  const { openFromDialog, openBrowserFiles, openPickedFiles, openRecent } = usePdfOpener();
+  const { openFromDialog, openBrowserFiles, openRecent } = usePdfOpener();
   const guard = useUnsavedChangesGuard();
   const activeDocument = useDocumentStore(selectActiveDocument);
   const error = useDocumentStore((state) => state.error);
@@ -146,11 +145,9 @@ export default function App() {
     useConverterStore.getState().closeRequest();
   }, [asking]);
 
-  // The desktop app uses the native dialog so files keep their path for saving; so does the
-  // website where the browser lets it write into them.
+  // The desktop app uses the native dialog so files keep their path for saving.
   const openFiles = () => {
     if (isDesktop()) void openFromDialog();
-    else if (canWriteFiles()) void openPickedFiles();
     else fileInputRef.current?.click();
   };
 

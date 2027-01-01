@@ -15,19 +15,27 @@ auth=(-H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.githu
 
 json() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const v=JSON.parse(s);console.log($1)})"; }
 
-release="$(curl -fsS "${auth[@]}" "$api/releases/tags/$tag" 2>/dev/null || true)"
-if [[ -z "$release" ]]; then
-  body="$(TAG="$tag" TITLE="$title" NOTES="$notes" node -e "
-    const fs=require('fs');
-    console.log(JSON.stringify({tag_name:process.env.TAG,name:process.env.TITLE,
-      body:fs.readFileSync(process.env.NOTES,'utf8'),draft:false,prerelease:false,make_latest:'false'}))")"
-  if release="$(curl -fsS "${auth[@]}" -X POST "$api/releases" -d "$body")"; then
+body="$(TAG="$tag" TITLE="$title" NOTES="$notes" node -e "
+  const fs=require('fs');
+  console.log(JSON.stringify({tag_name:process.env.TAG,name:process.env.TITLE,
+    body:fs.readFileSync(process.env.NOTES,'utf8'),draft:false,prerelease:false,make_latest:'false'}))")"
+# Find the release, or create it. The job of another system may create it at the same moment, and
+# GitHub sometimes answers with an error for a while: then look again and try again, a few times.
+release=""
+for attempt in 1 2 3 4 5 6; do
+  release="$(curl -fsS "${auth[@]}" "$api/releases/tags/$tag" 2>/dev/null || true)"
+  [[ -n "$release" ]] && break
+  if release="$(curl -fsS "${auth[@]}" -X POST "$api/releases" -d "$body")" && [[ -n "$release" ]]; then
     echo "Created release $tag"
-  else
-    # The job of another system created it at the same moment.
-    sleep 5
-    release="$(curl -fsS --retry 5 --retry-all-errors "${auth[@]}" "$api/releases/tags/$tag")"
+    break
   fi
+  release=""
+  echo "The release $tag could not be found or created yet (attempt $attempt); trying again."
+  sleep $((attempt * 10))
+done
+if [[ -z "$release" ]]; then
+  echo "The release $tag could not be found or created." >&2
+  exit 1
 fi
 id="$(printf '%s' "$release" | json 'v.id')"
 

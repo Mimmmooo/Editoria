@@ -13,7 +13,7 @@ import { needsRecognition, recognizePage } from "../../lib/ocr/ocr";
 import { lookOfText } from "../../lib/ocr/textLook";
 import { LEGACY_BANGLA_FONT, hasBrokenBangla, withFittedSizes } from "../../lib/ocr/ocrLines";
 import type { OcrLine } from "../../lib/ocr/ocrLines";
-import { readPictureText } from "../../lib/ocr/pictureText";
+import { readIfWanted } from "../../lib/pictureReading";
 import { findPageObjects, noteObject, slantedObject } from "../../lib/pageObjects";
 import type { PageObject } from "../../lib/pageObjects";
 import type { RunWord } from "./textParts";
@@ -201,9 +201,14 @@ function wordsOfLine(line: OcrLine, originX: number): RunWord[] | undefined {
 }
 
 /** Lines of text inside the pictures of a page that has text of its own as well. */
-export async function loadPictureRuns(page: PDFPageProxy, runs: TextRun[]): Promise<TextRun[]> {
+export async function loadPictureRuns(
+  page: PDFPageProxy,
+  runs: TextRun[],
+  documentId: string,
+): Promise<TextRun[]> {
   if (page.rotate % 360 !== 0) return [];
-  const lines = (await readPictureText(page))?.lines ?? [];
+  // Pictures that nobody asked to read, and that are not a scan, have no text to offer yet.
+  const lines = (await readIfWanted(page, documentId))?.lines ?? [];
   if (lines.length === 0) return [];
   const read = await runsOfLines(page, lines);
   // Text of the page that the picture hides where they meet does not stand in its way.

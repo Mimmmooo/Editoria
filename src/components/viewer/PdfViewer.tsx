@@ -93,7 +93,6 @@ import { useDocumentStore } from "../../store/documentStore";
 import { movedPictures, movedPlace } from "../../lib/movedPictures";
 import type { MovedPicture } from "../../lib/movedPictures";
 import { wasPlaced, writePictureIn } from "../../lib/pictureInPage";
-import { readAllPictures } from "../../lib/ocr/readAll";
 import { ActualTextReader } from "../../lib/convert/actualText";
 import { isNarrow, isTouch } from "../../lib/screen";
 import ViewerToolbar from "./ViewerToolbar";
@@ -313,62 +312,6 @@ function LoadedViewer({
   }, [doc.id, selectedIds]);
   const [selectAll, setSelectAll] = useState({ page: 0, seq: 0 });
 
-  // Reading the pictures of every page, from the toolbar.
-  const readingAll = useRef<AbortController | null>(null);
-  const [readsAll, setReadsAll] = useState(false);
-  const readAll = async () => {
-    const store = useDocumentStore.getState();
-    if (readingAll.current) {
-      // Stops at once; pages being read are finished in the background and kept.
-      readingAll.current.abort();
-      readingAll.current = null;
-      setReadsAll(false);
-      store.setStatus("");
-      return;
-    }
-    const preferences = usePreferencesStore.getState();
-    if (!preferences.preferences.readPictures) preferences.update({ readPictures: true });
-    const stop = new AbortController();
-    readingAll.current = stop;
-    setReadsAll(true);
-    store.setStatus("Reading the text in the pictures…");
-    try {
-      const lines = await readAllPictures(
-        pdf,
-        (done, total) =>
-          store.setStatus(`Reading the text in the pictures: page ${done} of ${total}…`),
-        stop.signal,
-      );
-      if (lines === null) return;
-      store.setStatus(
-        lines > 0
-          ? "The text in every picture is read: select, search and edit it anywhere."
-          : "No text was found in the pictures of this PDF.",
-      );
-      window.setTimeout(() => {
-        if (!readingAll.current) useDocumentStore.getState().setStatus("");
-      }, 5000);
-    } catch (error) {
-      if (stop.signal.aborted) return;
-      logError("Reading the pictures of the PDF failed:", error);
-      store.setStatus("");
-      store.setError("The pictures of this PDF could not be read.");
-    } finally {
-      if (readingAll.current === stop) {
-        readingAll.current = null;
-        setReadsAll(false);
-      }
-    }
-  };
-  // Another PDF, or this one closed: its reading stops.
-  useEffect(
-    () => () => {
-      if (!readingAll.current) return;
-      readingAll.current.abort();
-      useDocumentStore.getState().setStatus("");
-    },
-    [pdf],
-  );
   const [styleChange, setStyleChange] = useState<StyleChange | null>(null);
   /** The picture selected on one of the pages, and the ribbon's last request for it. */
   const [selectedPicture, setSelectedPicture] = useState<SelectedPicture | null>(null);
@@ -1152,6 +1095,7 @@ function LoadedViewer({
       ? (page: PDFPageProxy, viewport: PageViewport) => (
           <AnnotationLayer
             page={page}
+            documentId={doc.id}
             pageNumber={page.pageNumber}
             viewport={viewport}
             annotations={annotationsByPage.get(page.pageNumber) ?? NO_ANNOTATIONS}
@@ -1335,8 +1279,6 @@ function LoadedViewer({
           onRotate={rotate}
           searchOpen={searchOpen}
           onToggleSearch={() => setSearchOpen((value) => !value)}
-          readingAll={readsAll}
-          onReadAll={() => void readAll()}
           pageStep={columns}
           onHide={mode === "view" ? toggleBars : undefined}
         />
@@ -1444,6 +1386,7 @@ function LoadedViewer({
 
             <SearchBar
               pdf={pdf}
+              documentId={doc.id}
               open={searchOpen}
               focusSignal={searchFocus}
               onClose={closeSearch}
@@ -1481,6 +1424,7 @@ function LoadedViewer({
                 <PageView
                   key={pageNumber}
                   pdf={pdf}
+                  documentId={doc.id}
                   pageNumber={pageNumber}
                   zoom={zoom}
                   renderZoom={renderZoom}

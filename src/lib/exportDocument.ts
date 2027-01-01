@@ -7,7 +7,12 @@ import { isDesktop, saveBytes, writeFileAt } from "./platform";
 import type { PdfDocumentEntry } from "../store/documentStore";
 import { loadAnnotationFonts } from "./systemFonts";
 import { fingerprint } from "./work/pack";
-import { makeSearchable } from "./ocr/searchablePdf";
+import { loadPdf } from "./pdfjs";
+import { eachPage } from "./convert/readPages";
+import { placeWords } from "./ocr/pictureText";
+import { writePictureText } from "./pdf/pdfTextLayer";
+import type { PlacedWord } from "./pdf/pdfTextLayer";
+import { readIfWanted } from "./pictureReading";
 import { usePreferencesStore } from "../store/preferencesStore";
 
 const IMAGE = new TextEncoder().encode("/Image");
@@ -38,18 +43,33 @@ export function hasPictures(bytes: Uint8Array): boolean {
 }
 
 /**
- * The PDF with the text read from its pictures and scans written into it, invisibly, so it can be
- * selected and searched in every PDF program. Pages read before are ready at once. When reading
- * fails, the PDF is written as it is: the pictures are what matters.
+ * The PDF with the text read from its scans, and from the pictures the user asked to read, written
+ * into it, invisibly, so it can be selected and searched in every PDF program. Other pictures are
+ * not read. Pictures read before are ready at once. When reading fails, the PDF is written as it
+ * is: the pictures are what matters.
  */
-async function withPictureText(bytes: Uint8Array): Promise<Uint8Array> {
+async function withPictureText(bytes: Uint8Array, documentId: string): Promise<Uint8Array> {
   if (!usePreferencesStore.getState().preferences.readPictures || !hasPictures(bytes)) return bytes;
   const store = useDocumentStore.getState();
   try {
-    const result = await makeSearchable(bytes, (done, total) =>
-      store.setStatus(`Writing the text of the pictures into the PDF: page ${done} of ${total}…`),
-    );
-    return result.bytes;
+    const loaded = await loadPdf(bytes);
+    let pages: PlacedWord[][];
+    try {
+      pages = await eachPage(
+        loaded.pdf,
+        async (page) => {
+          const read = await readIfWanted(page, documentId);
+          return read ? placeWords(page, read.lines) : [];
+        },
+        (done, total) =>
+          store.setStatus(
+            `Writing the text of the pictures into the PDF: page ${done} of ${total}…`,
+          ),
+      );
+    } finally {
+      await loaded.destroy();
+    }
+    return await writePictureText(bytes, pages);
   } catch (error) {
     logError("Writing the text of the pictures failed:", error);
     return bytes;
@@ -70,7 +90,7 @@ async function fileOf(doc: PdfDocumentEntry): Promise<Uint8Array> {
           await loadAnnotationFonts(doc.annotations),
         )
       : doc.bytes;
-  return withPictureText(marked);
+  return withPictureText(marked, doc.id);
 }
 
 /**
